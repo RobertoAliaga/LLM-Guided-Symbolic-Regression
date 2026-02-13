@@ -85,7 +85,7 @@ for i in range(num_exp):
     ax.grid(alpha = 0.5)
     ax.legend(loc='upper right', fontsize = 15)
     
-    file_path = 'Hydrodealkylation of Toluene/Experiment_'+ str(i + 1) +'_Raw_Data_Hydro.png'
+    file_path = 'Experiment_'+ str(i + 1) +'_Raw_Data_Hydro.png'
     plt.savefig(file_path, dpi = 600, bbox_inches = "tight")
 
 # plt.show()
@@ -225,16 +225,16 @@ for i in range(num_exp):
     
     for j in range(num_species):
         if j == 0:
-            file_name = str("Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_T_" + str(i + 1) + ".csv")
+            file_name = str("ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_T_" + str(i + 1) + ".csv")
             name = "T_"
         if j == 1:
-            file_name = str("Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_H_" + str(i + 1) + ".csv")
+            file_name = str("ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_H_" + str(i + 1) + ".csv")
             name = "H_"
         if j == 2:
-            file_name = str("Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_B_" + str(i + 1) + ".csv")
+            file_name = str("ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_B_" + str(i + 1) + ".csv")
             name = "B_"
         if j == 3:
-            file_name = str("Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_M_" + str(i + 1) + ".csv")
+            file_name = str("ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_M_" + str(i + 1) + ".csv")
             name = "M_"
         
         a = read_equations(file_name)
@@ -264,7 +264,7 @@ for i in range(num_exp):
     ax.grid(alpha = 0.5)
     ax.legend(loc='upper right', fontsize = 15)
     
-    file_path = 'Hydrodealkylation of Toluene/Experiment_'+ str(i + 1) +'_Conc_Model_Hydro.png'
+    file_path = 'Experiment_'+ str(i + 1) +'_Conc_Model_Hydro.png'
     plt.savefig(file_path, dpi = 600, bbox_inches = "tight")
 
 # plt.show()
@@ -318,7 +318,7 @@ for i in range(num_exp):
     ax.grid(alpha = 0.5)
     ax.legend(loc='upper right', fontsize = 15)
     
-    file_path = 'Hydrodealkylation of Toluene/Experiment_'+ str(i + 1) +'_Deri_Data_Hydro.png'
+    file_path = 'Experiment_'+ str(i + 1) +'_Deri_Data_Hydro.png'
     plt.savefig(file_path, dpi = 600, bbox_inches = "tight")
 
 # plt.show()
@@ -422,22 +422,22 @@ GP_models = {}
 
 for i in range(num_species):
     if i == 0:
-        path = "Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_rate_T.csv"
+        path = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_rate_T.csv"
         name_models = "T_models"
         name_params = "T_params"
     
     if i == 1:
-        path = "Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_rate_H.csv"
+        path = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_rate_H.csv"
         name_models = "H_models"
         name_params = "H_params"
     
     if i == 2:
-        path = "Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_rate_B.csv"
+        path = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_rate_B.csv"
         name_models = "B_models"
         name_params = "B_params"
     
     if i == 3:
-        path = "Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_rate_M.csv"
+        path = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_rate_M.csv"
         name_models = "M_models"
         name_params = "M_params"
     
@@ -578,71 +578,73 @@ def my_event(t, y):
 my_event.terminal = True
 
 # Evaluate over all possible models and experiments, save the NLL for each ODE system
-all_ODEs = GP_models["H_models", "H_params"][0]
-number_models = len(all_ODEs)
-all_ODEs = [[x] for x in all_ODEs]
-AIC_values = np.zeros(number_models)
+for var in ["H", "T", "B", "M"]:
+    #all_ODEs = GP_models["H_models", "H_params"][0]
+    all_ODEs = GP_models[f"{var}_models", f"{var}_params"][0]
+    number_models = len(all_ODEs)
+    all_ODEs = [[x] for x in all_ODEs]
+    AIC_values = np.zeros(number_models)
 
-for i in range(number_models):
-    neg_log = 0
-    print(i)
-    
-    for j in range(num_exp):
+    for i in range(number_models):
+        neg_log = 0
+        print(i)
+        
+        for j in range(num_exp):
+            t = time
+            experiments = in_silico_data["exp_" + str(j + 1)]
+            time_in = perf_counter()
+            ics = initial_conditions["ic_" + str(j + 1)]
+            y, tt, status = rate_model(ics, list(all_ODEs[i]), [0, np.max(t)], list(t), my_event)
+            
+            if status == -1:
+                neg_log = 1e99
+                break
+            
+            elif status == 1:
+                neg_log = 1e99
+                break
+            
+            else:
+                neg_log += NLL_kinetics(experiments, y, num_species, timesteps)
+        
+        # num_parameters = np.sum(np.array(param_ODEs[i]))
+        num_parameters = np.sum(np.array(params[1][i]))
+        AIC_values[i] = 2 * neg_log + 2 * num_parameters
+
+    # Find the best model and plot it
+    best_model_index = np.argmin(AIC_values)
+    second_min_index = np.argpartition(AIC_values, 1)[1]
+
+    for i in range(num_exp):
         t = time
-        experiments = in_silico_data["exp_" + str(j + 1)]
         time_in = perf_counter()
-        ics = initial_conditions["ic_" + str(j + 1)]
-        y, tt, status = rate_model(ics, list(all_ODEs[i]), [0, np.max(t)], list(t), my_event)
+        ics = initial_conditions["ic_" + str(i + 1)]
+        yy, tt, _ = rate_model(ics, list(all_ODEs[best_model_index]), [0, np.max(t)], list(t), my_event)
         
-        if status == -1:
-            neg_log = 1e99
-            break
+        fig, ax = plt.subplots()
+        # ax.set_title("Experiment " + str(i + 1))
+        ax.set_ylabel("Concentrations $(M)$", fontsize = 18)
+        ax.set_xlabel("Time $(h)$", fontsize = 18)
+        ax.tick_params(axis = 'both', which = 'major', labelsize = 18)
         
-        elif status == 1:
-            neg_log = 1e99
-            break
+        for j in range(num_species):
+            y = in_silico_data["exp_" + str(i + 1)][j]
+            ax.plot(t, y, "o", markersize = 4, label = species[j], color = color_1[j])
+            ax.plot(tt, yy[j], color = color_1[j])
         
-        else:
-            neg_log += NLL_kinetics(experiments, y, num_species, timesteps)
-    
-    # num_parameters = np.sum(np.array(param_ODEs[i]))
-    num_parameters = np.sum(np.array(params[1][i]))
-    AIC_values[i] = 2 * neg_log + 2 * num_parameters
+        ax.spines["right"].set_visible(False)
+        ax.spines["top"].set_visible(False)
+        ax.grid(alpha = 0.5)
+        ax.legend(loc = 'upper right', fontsize = 15)
+        
+        file_path = 'Experiment_'+ str(i + 1) +'_Final_Model_Hydro.png'
+        plt.savefig(file_path, dpi = 600, bbox_inches = "tight")
 
-# Find the best model and plot it
-best_model_index = np.argmin(AIC_values)
-second_min_index = np.argpartition(AIC_values, 1)[1]
+    # plt.show()
 
-for i in range(num_exp):
-    t = time
-    time_in = perf_counter()
-    ics = initial_conditions["ic_" + str(i + 1)]
-    yy, tt, _ = rate_model(ics, list(all_ODEs[best_model_index]), [0, np.max(t)], list(t), my_event)
-    
-    fig, ax = plt.subplots()
-    # ax.set_title("Experiment " + str(i + 1))
-    ax.set_ylabel("Concentrations $(M)$", fontsize = 18)
-    ax.set_xlabel("Time $(h)$", fontsize = 18)
-    ax.tick_params(axis = 'both', which = 'major', labelsize = 18)
-    
-    for j in range(num_species):
-        y = in_silico_data["exp_" + str(i + 1)][j]
-        ax.plot(t, y, "o", markersize = 4, label = species[j], color = color_1[j])
-        ax.plot(tt, yy[j], color = color_1[j])
-    
-    ax.spines["right"].set_visible(False)
-    ax.spines["top"].set_visible(False)
-    ax.grid(alpha = 0.5)
-    ax.legend(loc = 'upper right', fontsize = 15)
-    
-    file_path = 'Hydrodealkylation of Toluene/Experiment_'+ str(i + 1) +'_Final_Model_Hydro.png'
-    plt.savefig(file_path, dpi = 600, bbox_inches = "tight")
-
-# plt.show()
-
-print(all_ODEs[best_model_index])
-print(all_ODEs[second_min_index])
-print(np.argpartition(AIC_values, 1))
+    print(all_ODEs[best_model_index])
+    print(all_ODEs[second_min_index])
+    print(np.argpartition(AIC_values, 1))
 
 # data = pd.read_excel("test_data.xlsx")
 # data = pd.DataFrame.to_numpy(data)
