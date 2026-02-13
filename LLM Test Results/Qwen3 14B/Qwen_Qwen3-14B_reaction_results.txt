@@ -1,0 +1,270 @@
+=== Stoichiometric Matrix ===
+ You are an expert in chemical reaction mechanisms and stoichiometry. Your job is to propose a new mechanism for a given set of reactants and products using a matrix representation.
+
+    * INSTRUCTIONS:
+    - Each step must be stoichiometrically balanced.
+    - The mechanism must start ONLY with the global reactants and end ONLY with the global products. 
+    - You can create and include intermediate species, as long as they are chemically and physically plausible.
+    - Respect the max number of intermediate steps.
+    - You can use fractional coefficients to balance intermediate steps if needed.
+    - The stoichiometric matrix MUST be returned as a pure Python-style 2D list of numbers.
+    - The matrix shape MUST be (number of elementary steps x number of species).
+    - Species order MUST be explicitly listed once and must match all rows.
+    - Output order: 1) Balanced global reaction. 2) Elementary steps (reactions only). 3) Stoichiometric matrix. 4) Brief general explanation in ENGLISH.
+
+    * EXAMPLE:
+    BEGIN OF EXAMPLE
+    - Global reaction: CH3CH2OH + O2 → CH3COOH + H2O
+    - Known intermediate species: CH3CHO
+    - Answer: Balanced global reaction:
+              CH3CH2OH + O2 → CH3COOH + H2O
+
+              Elementary steps:
+              CH3CH2OH + 1/2 O2 → CH3CHO + H2O
+              CH3CHO + 1/2 O2 → CH3COOH
+
+              Stoichiometric matrix:
+              [[-1, -1/2,  1,  0,  1],
+              [ 0, -1/2, -1,  1,  0]] 
+
+              Explanation: The species order in the matrix is [CH3CH2OH, O2, CH3CHO, CH3COOH, H2O].
+    END OF EXAMPLE
+
+    * TASK:
+    - Propose a reaction mechanism for the following GLOBAL reaction: C2H6 + 7/2 O2 → 2 CO2 + 3 H2O
+    - In the matrix representation, each row corresponds to an elementary step, while each column represents a chemical species. 
+    - Each element of the matrix represents the number of moles of a species that are consumed (negative) or generated (positive).
+
+    * INFORMATION:
+    - Global reactants: ['C2H6', 'O2']
+    - Global products: ['CO2', 'H2O']
+    - Known intermediate species: ['C2H5OH']
+    - The mechanism has at most 2 elementary steps.
+    - Additional information: gas phase, elevated temperature (~400°C), 1 atm
+
+    * NOW, GENERATE THE MATRIX:
+     Okay, let's tackle this problem. So I need to come up with a two-step mechanism for ethane combustion producing carbon dioxide and water, with ethanol as an intermediate. Hmm.
+
+First, the overall reaction is C2H6 plus 7/2 O2 yielding 2 CO2 and 3 H2O. But we have to go through C2H5OH as an intermediate. Let me think about how ethane could convert into ethanol first. Maybe partial oxidation? At high temperatures, maybe some radical reactions?
+
+Wait, but ethanol isn't typically formed from ethane under normal combustion conditions. However, since it's specified here, perhaps there's a pathway where ethane reacts with oxygen to form ethanol, then ethanol further oxidizes to CO2 and H2O. That makes sense as two steps. 
+
+So Step 1 would be converting C2H6 and O2 into C2H5OH and possibly other intermediates. Wait, but what else might be involved? If ethanol is the immediate product, maybe something like:
+
+Step 1: C2H6 + ½ O2 → C2H5OH
+
+But checking the stoichiometry. Ethanol (C2H5OH) has formula C2H6O. Original ethane is C2H6. To get from ethane to ethanol, you add one oxygen atom. Since O2 is diatomic, half a molecule provides one O. Then yes, adding ½ O2 gives the necessary oxygen. This seems balanced. Let's check atoms:
+
+Carbon: 2 on both sides. Hydrogen: On left, C2H6 has 6 H; right side, ethanol has 6 H (since C2H5OH = C2H6O). Oxygen: Left has ½*2=1 O from O2, which matches the one O in ethanol. Perfect! So that works. 
+
+Then, Step 2 should take ethanol and oxidize it completely to CO2 and H2O. What's the balanced equation for complete combustion of ethanol? C2H5OH + 3 O2 → 2 CO2 + 3 H2O. But wait, our target final products are 2 CO2 and 3 H2O per mole of ethane. Here, since each mole of ethanol produces those same amounts, but in the overall reaction, the total amount comes from one mole of ethane. Therefore, combining these steps would give the correct totals. 
+
+However, the second step needs to fit within the two-step limit. Also, considering the overall reaction requires 7/2 O2. First step uses ½ O2, so the second step must use 3 O2. Because ½ + 3 = 3.5 = 7/2. Yes, exactly. So Step 2 would be C2H5OH + 3 O2 → 2 CO2 + 3 H2O. 
+
+Now verifying the stoichiometry of the entire process. Combining Steps 1 and 2:
+
+Overall: C2H6 + ½ O2 + C2H5OH + 3 O2 → C2H5OH + 2 CO2 + 3 H2O. Cancel out the ethanol. So net reaction is C2H6 + (½+3) O2 → 2 CO2 + 3 H2O, which simplifies to C2H6 + 7/2 O2 → 2 CO2 + 3 H2O. Exactly matching the given global reaction. Great!
+
+Now building the stoichiometric matrix. The species present are the global ones and the intermediate. Order matters. According to instructions, the species order must be listed once and match all rows. Probably best to list them in the order of global reactants followed by products, then intermediates. Or just alphabetical? No, better follow the example where the user lists the order after the matrix. But according to the task description, "Species order MUST be explicitly listed once" — but the answer format expects us to state the species order in the matrix.
+
+Looking back at the example provided, in their case, the species were ordered as [CH3CH2OH, O2, CH3CHO, CH3COOH, H2O]. So probably, the order includes all species mentioned, including intermediates. For this question, the global reactants are C2H6, O2. Products are CO2, H2O. Intermediate is C2H5OH. So the full list of species would be: C2H6, O2, CO2, H2O, C2H5OH. Alternatively, arrange in any consistent way, but need to specify clearly.
+
+Let’s choose the order as [C2H6, O2, C2H5OH, CO2, H2O].
+
+Now constructing the matrix for each elementary step. Each row represents a step.
+
+For Step 1: C2H6 + ½ O2 → C2H5OH.
+
+In terms of stoichiometric coefficients:
+
+Reactant: C2H6 (-1), O2 (-1/2); Product: C2H5OH (+1). Others remain zero.
+
+Row 1: [-1, -0.5, 1, 0, 0]
+
+For Step 2: C2H5OH + 3 O2 → 2 CO2 + 3 H2O.
+
+Coefficients:
+
+Reactants: C2H5OH (-1), O2 (-3)
+
+Products: CO2 (+2), H2O (+3)
+
+Thus Row 2: [0, -3, -1, 2, 3]
+
+Putting together the matrix:
+
+[
+[-1, -0.5, 1, 0, 0],  
+[0, -3, -1, 2, 3]
+]
+
+Check dimensions: 2 steps × 5 species. Correct.
+
+Double-checking the steps again for correctness. Step 1 adds ethanol as a product, Step 2 consumes it. All good. And the sum over steps equals the global reaction. Yep.
+
+Another thing to consider: Are these steps feasible at ~400°C and 1 atm? Well, the formation of ethanol via such a direct addition may not be common in actual combustion processes, but since the problem states that the known intermediate is ethanol, and allows creating plausible intermediates, even though real-world pathways might differ, the proposed steps are acceptable for the purpose of this exercise.
+Okay, now compiling everything into the required output structure.
+</think>
+
+Balanced global reaction:  
+C2H6 + 7/2 O2 → 2 CO2 + 3 H2O  
+
+Elementary steps:  
+C2H6 + 1/2 O2 → C2H5OH  
+C2H5OH + 3 O2 → 2 CO2 + 3 H2O  
+
+Stoichiometric matrix:  
+[[ -1, -0.5,  1,   0,   0 ],  
+ [  0, -3.0, -1,   2,   3 ]]  
+
+Explanation: The species order in the matrix is [C2H6, O2, C2H5OH, CO2, H2O]. The first step partially oxidizes ethane to ethanol, consuming half an O2 molecule. The second step fully oxidizes ethanol to produce CO2 and H2O, requiring three O2 molecules. Together, these steps reproduce the global reaction while adhering to the constraints.
+
+=== Proposed Mechanism ===
+ You are an expert in chemical reaction mechanisms and stoichiometry. Your job is to propose a new mechanism for a given set of reactants and products.
+
+    * INSTRUCTIONS:
+    - Each step must be stoichiometrically balanced.
+    - The mechanism must start ONLY with the global reactants and end ONLY with the global products. 
+    - You can create and include intermediate species, as long as they are chemically and physically plausible.
+    - You MUST compute and write the correctly balanced global reaction.
+    - Output order: 1. Balanced global reaction 2. Elementary steps (reactions only) 3. Brief general explanation (1-2 sentences) in ENGLISH.
+
+    * EXAMPLE:
+    BEGINNING OF EXAMPLE
+    - Global reaction: CH3CH2OH + O2 → CH3COOH + H2O
+    - Known intermediate species: CH3CHO
+    - Answer: Balanced global reaction:
+              CH3CH2OH + O2 → CH3COOH + H2O
+
+              Elementary steps:
+              CH3CH2OH + 1/2 O2 → CH3CHO + H2O
+              CH3CHO + 1/2 O2 → CH3COOH
+
+              Explanation: Ethanol (CH3CH2OH) is first oxidized to acetaldehyde (CH3CHO), producing water, and then acetaldehyde is further oxidized to acetic acid (CH3COOH) by oxygen. The reaction proceeds stepwise through this intermediate.  
+    END OF EXAMPLE
+
+    * TASK:
+    - Propose a reaction mechanism for the following GLOBAL reaction: C2H6 + 7/2 O2 → 2 CO2 + 3 H2O
+
+    * INFORMATION:
+    - Global reactants: ['C2H6', 'O2']
+    - Global products: ['CO2', 'H2O']
+    - Known intermediate species: ['C2H5OH']
+    - The mechanism has at most 2 elementary steps.
+    - Additional information: gas phase, elevated temperature (~400°C), 1 atm
+
+    * NOW, PROPOSE A MECHANISM:
+     Alright, let's tackle this problem. So I need to come up with a two-step mechanism for ethane combustion that includes ethanol as an intermediate. Hmm, okay. First, the overall reaction is C₂H₆ plus seven halves O₂ forming two CO₂ and three H₂O. Let me check if that balances. Carbon on both sides: 2 from ethane becomes 2 in CO₂. Hydrogen: 6 on left, right side is 3*2=6 in H₂O. Oxygen: On the left it's 7/2 * 2 = 7 atoms; on the right, each CO₂ has 2 oxygens so total 4, and H₂O has 3, totaling 7. Yep, balanced.
+
+Now, known intermediates are C₂H₅OH. So maybe the first step involves partial oxidation of ethane to ethanol? But wait, how does that happen without some other reagent? Maybe using O₂ but not enough to fully combust. Like, ethane reacting with half an O₂ molecule?
+
+Wait, the first step could be C₂H₆ + ½ O₂ → C₂H₅OH. That would make sense because adding oxygen might take one hydrogen off, converting ethane into ethanol. Wait, no—ethane is C₂H₆, and ethanol is C₂H₅OH. To go from ethane to ethanol, you add OH group, which requires adding an oxygen atom. But where do those hydrogens come from? Well, perhaps during the process, there's abstraction of hydrogen. Alternatively, maybe the reaction uses oxygen molecules to facilitate the formation of the alcohol.
+
+But considering that this is happening under high temperature conditions (gas phase, ~400°C). At such temperatures, radicals may form easily. However, since we're limited to two steps and needing to use C₂H₅OH as an intermediate, perhaps the first step is conversion of ethane to ethanol via a radical pathway involving O₂. For instance:
+
+Step 1: C₂H₆ + ½ O₂ → C₂H₅OH. 
+
+Let’s balance that. Left side: 2 C, 6 H, ½ O ×2 = 1 O. Right side: C₂H₅OH has 2 C, 6 H (from C₂H₅-) and 1 more H from OH, making 6+1=7? Wait, no: ethanol is C₂H₅-O-H, so formula is C₂H₆O. Therefore, H count is 6. Then, oxygen is 1. Original ethane had 6 Hs. If I have ethane + ½ O₂ becoming ethanol, what about the oxygen source? Because ethanol contains one O, while ethane doesn't. So yes, that would require taking ½ O₂ (which gives 1 O atom) to produce ethanol. Also, the hydrogen comes from somewhere else? Or perhaps the reaction forms ethanol by abstracting a hydrogen from ethane and combining with oxygen? Not sure yet, but assuming that step is possible.
+
+Then second step would be oxidation of ethanol to carbon dioxide and water. Since the overall product is 2 CO₂ and 3 H₂O, and if ethanol is being used here. Ethanol oxidation typically goes like: C₂H₅OH + 3 O₂ → 2 CO₂ + 3 H₂O. Wait, that seems correct. Let me verify. Reactant: 2 C, 6 H, 1 O. Products: 2×2=4 C (wait, no, per ethanol, 2 C, so times 2 CO₂ would be 2×(each CO₂ has 1 C?), sorry, no, each ethanol gives two CO₂, so 2 moles of ethanol would give 4 CO₂, but our target is 2 CO₂. Wait, original global equation is 1 mole of ethane leading to 2 CO₂. So if ethanol were involved, maybe just 1 mole of ethanol going to 2 CO₂ and 3 H₂O? Let me see.
+
+The reaction: C₂H₅OH + 3 O₂ → 2 CO₂ + 3 H₂O. Yes, balancing that: C: 2 on both sides. H: 6 on left (in ethanol) equals 3×2=6 in H₂O. O: 1 (ethanol) + 3×2=6 (oxygen) = 7 on left. On right: 2×2=4 (CO₂) + 3×1=3 (water) = 7. Correctly balanced.
+
+So if my first step produces ethanol from ethane and half O₂, then the second step takes that ethanol and reacts it with 3 O₂ to get final products. Now checking if these steps sum up to the desired global reaction.
+
+First step: C₂H₆ + ½ O₂ → C₂H₅OH.
+
+Second step: C₂H₅OH + 3 O₂ → 2 CO₂ + 3 H₂O.
+
+Adding them together: C₂H₆ + ½ O₂ + C₂H₅OH + 3 O₂ → C₂H₅OH + 2 CO₂ + 3 H₂O. Cancel out the C₂H₅OH on both sides, getting C₂H₆ + (½ + 3) O₂ → 2 CO₂ + 3 H₂O. Which simplifies to C₂H₆ + 7/2 O₂ → 2 CO₂ + 3 H₂O. Perfect! Exactly matches the global equation provided. Great, that works.
+
+Therefore, the proposed two-step mechanism should involve ethane partially oxidizing to ethanol with half a mole of O₂, followed by full oxidation of ethanol to CO₂ and H₂O with 3 moles of O₂. This meets all requirements: starts with global reactants, ends with global products, includes the specified intermediate, and is within the allowed number of steps. Also, the steps are stoichiometrically balanced. Under high temp, these reactions are feasible as radical or chain processes, even though specifics aren’t detailed here.
+Alright, now time to format according to instructions.
+</think>
+
+Balanced global reaction:  
+C₂H₆ + 7/2 O₂ → 2 CO₂ + 3 H₂O  
+
+Elementary steps:  
+C₂H₆ + ½ O₂ → C₂H₅OH  
+C₂H₅OH + 3 O₂ → 2 CO₂ + 3 H₂O  
+
+Explanation: Ethane (C₂H₆) undergoes partial oxidation to ethanol (C₂H₅OH) in the presence of molecular oxygen, followed by complete oxidation of ethanol to carbon dioxide and water. The mechanism leverages ethanol as an intermediate under high-temperature conditions, enabling stepwise control over the combustion process.
+
+=== Kinetic Equations ===
+ You are an expert in chemical reaction kinetics. Your job is to propose plausible kinetic equations for a given global reaction.
+
+    * INSTRUCTIONS:
+    - You can propose at most three candidates.
+    - Give a short explanation for each proposal, in ENGLISH.
+
+    * EXAMPLE:
+    BEGINNING OF EXAMPLE
+    - Global reaction: CH3CH2OH + O2 → CH3COOH + H2O
+    - Known intermediate species: CH3CHO
+    - Answer: r = k1 * [CH3CH2OH] * [O2]^(1/2) if the first step of the mechanism is the determinant step.
+    END OF EXAMPLE
+
+    * TASK:
+    - Propose a kinetic equation for the following GLOBAL reaction: C2H6 + 7/2 O2 → 2 CO2 + 3 H2O
+
+    * ADDITIONAL INFORMATION:
+    - Known intermediate species: ['C2H5OH']
+    - The mechanism has at most 2 elementary steps.
+    - Additional information: gas phase, elevated temperature (~400°C), 1 atm
+
+    * NOW, GENERATE THE KINETIC EQUATIONS:
+     Alright, let's tackle this problem. So, I need to come up with possible rate laws (kinetic equations) for the combustion of ethane into carbon dioxide and water. The known intermediate here is ethanol (C2H5OH). Also, there are two elementary steps maximum in the mechanism. Let me think about how such reactions usually proceed.
+
+First off, combustion typically involves oxidation reactions where hydrocarbons react with oxygen. Since we have ethane as the fuel and oxygen as the oxidizer, maybe the first step could be some kind of initiation or partial oxidation that forms intermediates like radicals. But wait, they mentioned ethanol as an intermediate, which isn't directly part of the overall stoichiometry. That suggests it might form during the process but not end up in the final products.
+
+Given that the mechanism only has up to two elementary steps, perhaps one step leads to forming the intermediate, and another consumes it to produce the main products. Or maybe both steps involve the same intermediate somehow.
+
+Let’s consider common mechanisms for similar reactions. For example, in methane combustion, you often see chain propagation involving free radicals. However, since we're dealing with ethane, maybe something analogous applies. If the initial step was breaking down ethane with oxygen to form ethanol via some radical addition? Not sure exactly, though.
+
+Alternatively, considering the presence of ethanol as an intermediate, maybe the first step is converting ethane into ethanol by adding OH radicals or similar. Then, in the second step, ethanol reacts further with more oxygen to yield CO₂ and H₂O.
+
+But then again, under high temperatures (>400°C), many reactions become faster due to increased collision energy, so activation energies may play less role compared to concentration terms. Still, determining the actual dependence on concentrations requires knowing what determines the rate-determining step.
+
+If the formation of ethanol from ethane were the slowest step (rate-determining), its rate would depend on the concentrations of those involved in that specific step. Suppose that step required ethane reacting with molecular oxygen; even if ethanol wasn’t present initially, once formed, it might participate in subsequent fast steps leading to complete oxidation.
+
+Wait, but ethanol itself needs to decompose fully to give CO₂ and H₂O. How does that happen? Maybe through additional oxidation steps beyond just these two. But according to the task statement, the entire mechanism must consist of no more than two elementary steps. Therefore, any decomposition pathways post-ethanol would count towards these steps—though they aren't explicitly listed here. Hmm, tricky.
+
+Another angle: sometimes, when people model complex systems using simplified schemes, especially for engineering purposes rather than detailed chemistry, they approximate multiple steps into fewer ones based on dominant factors observed experimentally. Given that ethanol is specified as an intermediate, likely because experimental data shows its transient appearance.
+
+Assuming the proposed two-step mechanism includes:
+
+Step 1: Ethane plus oxygen producing ethanol (intermediate).
+Step 2: Ethanol plus remaining oxygen yielding the final products.
+
+Now, applying rate law derivation principles—if Step 1 is the slower (determines the overall rate), then the rate expression would primarily reflect that step’s dependency on [C2H6] and [O2]. Even though Step 2 uses ethanol, if it proceeds rapidly enough after Step 1 occurs slowly, then ethanol's concentration wouldn't limit the rate significantly anymore—it'd stay low until consumed quickly by Step 2.
+
+So assuming Step 1 is the RDS, the rate would be proportional to [C2H6][O2]^n, where n depends on the order determined by the molecularity of that particular elementary step. But without specifics about exact reaction orders per molecule, I'll make reasonable assumptions based on typical behavior.
+
+In many simple bimolecular reactions between A and B, rates go as [A][B], unless other factors apply (like surface adsorption, etc.). Here, assuming direct interaction between ethane molecules and diatomic oxygen, possibly resulting in a single transition state leading to ethanol production.
+
+Thus, one candidate rate law might look like r = k₁[C2H6][O2].
+
+However, since the stoichiometric coefficient of O2 is 7/2, which complicates things slightly. In real scenarios, the exponents don't necessarily match coefficients unless the reaction follows a certain type of order. But given that the question allows proposing plausible equations regardless of strict adherence to stoichiometry in exponents, focusing instead on mechanistic plausibility makes sense.
+
+Additionally, suppose Step 2 also contributes meaningfully despite being faster. If both steps contribute similarly to the overall pathway, then combining them might lead to different dependencies. Yet, typically, the limiting factor governs the effective rate.
+
+Therefore, my best guesses for kinetic expressions would center around either:
+
+a) Rate depending solely on [C2H6] and [O2], assuming their interaction is key.
+b) Including potential fractional powers if there's reason to believe that oxygen participates in a way affecting the rate differently (e.g., diffusion-controlled processes).
+
+Also worth noting: At higher temps, thermal effects can influence whether certain paths dominate others. With all that considered...
+</think>
+
+- **Candidate 1:**  
+  $ r = k_1 [\text{C}_2\text{H}_6]^{1}[\text{O}_2]^{1/2} $  
+  Explanation: Assuming the rate-determining step involves ethane reacting with half an O$_2$ molecule (as seen in some ignition models), the square root exponent reflects a bimolecular encounter limited by O$_2$ availability. This aligns with high-temperature conditions favoring rapid abstraction of hydrogen atoms.  
+
+- **Candidate 2:**  
+  $ r = k_1 [\text{C}_2\text{H}_6][\text{O}_2] $  
+  Explanation: If the primary step is a direct bimolecular reaction between ethane and O$_2$, forming ethanol (the intermediate), the rate would depend linearly on both reactants. High temperature ensures efficient collisions, making this plausible for a fast-initiation step.  
+
+- **Candidate 3:**  
+  $ r = k_1 [\text{C}_2\text{H}_6]^{1}[\text{O}_2]^{3/4} $  
+  Explanation: Fractional exponents can arise from complex mechanisms where O$_2$ participation is non-linear (e.g., diffusion-limited steps or heterogeneous interactions). The 3/4 power balances stoichiometric demands while accounting for elevated temperature effects on mass transfer limitations.
