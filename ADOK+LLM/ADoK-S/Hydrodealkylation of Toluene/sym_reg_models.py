@@ -8,7 +8,8 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from pysr import PySRRegressor
 from sympy import *
-from scipy.misc import derivative as der
+#from scipy.misc import derivative as der
+import numdifftools as nd
 import re
 from scipy.integrate import solve_ivp
 import itertools as it 
@@ -289,9 +290,10 @@ for i in range(num_exp):
         model = best_models[name]
         best_model = equation_lists[name][model]
         derivative = np.zeros(timesteps)
+        der = nd.Derivative(best_model, step = 1e-6)
         
         for h in range(timesteps):
-            derivative[h] =  der(best_model, time[h], dx = 1e-6)
+            derivative[h] =  der(time[h])
         
         derivatives[name] = derivative
 
