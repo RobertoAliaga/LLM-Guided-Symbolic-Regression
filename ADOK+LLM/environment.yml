@@ -1,0 +1,17 @@
+name: ADoK
+channels:
+    - conda-forge
+dependencies:
+  - python=3.11
+  - numpy
+  - pip
+  - matplotlib
+  - pandas
+  - scipy
+  - pysr
+  - sympy
+  - re
+  - pip:
+    - jax[cpu]
+    - optax
+    - gpjax

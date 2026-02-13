@@ -1,0 +1,13 @@
+#PBS -l walltime=00:10:00
+#PBS -l select=1:ncpus=1:mem=16gb:ngpus=1
+
+ml tools/prod
+ml load CUDA/12.1.1
+
+source ~/venv/ADOKvenv/bin/activate 
+
+cp $PBS_O_WORKDIR/venv/LLM_call.py $TMPDIR
+
+python $TMPDIR/LLM_call.py > $TMPDIR/LLM_answer.txt
+
+mv $TMPDIR/LLM_answer.txt $PBS_O_WORKDIR

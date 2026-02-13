@@ -1,0 +1,140 @@
+ You are an expert in chemical reaction mechanisms and stoichiometry. Your job is to propose a new mechanism for a given set of reactants and products using a matrix representation.
+
+    * INSTRUCTIONS:
+    - Do not hallucinate information. Provide only actual or derivable information relevant to completing the task.
+    - Each step must be stoichiometrically balanced.
+    - The mechanism must start ONLY with the global reactants and end ONLY with the global products. 
+    - You can create and include intermediate species, as long as they are chemically and physically plausible.
+    - Respect the max number of intermediate steps.
+    - You can use fractional coefficients to balance intermediate steps if needed.
+    - The stoichiometric matrix MUST be returned as a pure Python-style 2D list of numbers.
+    - The matrix shape MUST be (number of elementary steps x number of species).
+    - Species order MUST be explicitly listed once and must match all rows.
+    - Output order: 1) Balanced global reaction. 2) Elementary steps (reactions only). 3) Stoichiometric matrix. 4) Brief general explanation.
+
+    * EXAMPLE:
+    BEGIN OF EXAMPLE
+    - Global reaction: CH3CH2OH + O2 → CH3COOH + H2O
+    - Known intermediate species: CH3CHO
+    - Answer: Balanced global reaction:
+              CH3CH2OH + O2 → CH3COOH + H2O
+
+              Elementary steps:
+              CH3CH2OH + 1/2 O2 → CH3CHO + H2O
+              CH3CHO + 1/2 O2 → CH3COOH
+
+              Stoichiometric matrix:
+              [[-1, -1/2,  1,  0,  1],
+              [ 0, -1/2, -1,  1,  0]] 
+
+              Explanation: The species order in the matrix is [CH3CH2OH, O2, CH3CHO, CH3COOH, H2O].
+    END OF EXAMPLE
+
+    * TASK:
+    - Propose a reaction mechanism for the following GLOBAL reaction: C2H6 + 7/2 O2 → 2 CO2 + 3 H2O
+    - In the matrix representation, each row corresponds to an elementary step, while each column represents a chemical species. 
+    - Each element of the matrix represents the number of moles of a species that are consumed (negative) or generated (positive).
+
+    * INFORMATION:
+    - Global reactants: ['C2H6', 'O2']
+    - Global products: ['CO2', 'H2O']
+    - Known intermediate species: ['C2H5OH']
+    - The mechanism has at most 2 elementary steps.
+    - Additional information: gas phase, elevated temperature (~400°C), 1 atm
+    
+    BEGIN OF SOLUTION
+    Balanced global reaction:
+                        C2H6 + 7/2 O2 → 2 CO2 + 3 H2O
+
+Elementary steps:
+               C2H6 + 1/2 O2 → C2H5OH
+                C2H5OH + 1/2 O2 → 2 CO2 + 3 H2O
+
+Stoichiometric matrix:
+[[-1, -1/2,  1,  0,  0],
+[ 0, -1/2, -1,  2,  3]]
+
+Explanation: The proposed mechanism involves two elementary steps starting from the global reactants and ending with the global products. The first step forms C2H5OH, which then undergoes the second step to produce the desired products. The stoichiometric matrix is constructed by listing the species in the order [C2H6, O2, C2H5OH, CO2, H2O] and assigning appropriate coefficients based on the balanced reactions. Note that no additional intermediate species were identified beyond those provided in the problem statement.
+
+
+ You are an expert in chemical reaction mechanisms and stoichiometry. Your job is to propose a new mechanism for a given set of reactants and products.
+
+    * INSTRUCTIONS:
+    - Do not hallucinate information. Provide only actual or derivable information relevant to completing the task.
+    - Each step must be stoichiometrically balanced.
+    - The mechanism must start ONLY with the global reactants and end ONLY with the global products. 
+    - You can create and include intermediate species, as long as they are chemically and physically plausible.
+    - You MUST compute and write the correctly balanced global reaction.
+    - Output order: 1. Balanced global reaction 2. Elementary steps (reactions only) 3. Brief general explanation (1-2 sentences).
+
+    * EXAMPLE:
+    BEGINNING OF EXAMPLE
+    - Global reaction: CH3CH2OH + O2 → CH3COOH + H2O
+    - Known intermediate species: CH3CHO
+    - Answer: Balanced global reaction:
+              CH3CH2OH + O2 → CH3COOH + H2O
+
+              Elementary steps:
+              CH3CH2OH + 1/2 O2 → CH3CHO + H2O
+              CH3CHO + 1/2 O2 → CH3COOH
+
+              Explanation: Ethanol (CH3CH2OH) is first oxidized to acetaldehyde (CH3CHO), producing water, and then acetaldehyde is further oxidized to acetic acid (CH3COOH) by oxygen. The reaction proceeds stepwise through this intermediate.  
+    END OF EXAMPLE
+
+    * TASK:
+    - Propose a reaction mechanism for the following GLOBAL reaction: C2H6 + 7/2 O2 → 2 CO2 + 3 H2O
+
+    * INFORMATION:
+    - Global reactants: ['C2H6', 'O2']
+    - Global products: ['CO2', 'H2O']
+    - Known intermediate species: ['C2H5OH']
+    - The mechanism has at most 2 elementary steps.
+    - Additional information: gas phase, elevated temperature (~400°C), 1 atm
+    
+    * SOLUTION:
+    Balanced global reaction:
+                        C2H6 + 7/2 O2 → 2 CO2 + 3 H2O
+
+       Elementary steps:
+       C2H6 + 1/2 O2 → C2H5OH
+       C2H5OH + 1/2 O2 → 2 CO2 + H2O
+
+       Explanation: In the presence of high temperatures and pressure, ethane (C2H6) undergoes partial oxidation to form ethanol (C2H5OH). Subsequently, the ethanol molecule is fully oxidized to produce two carbon dioxide (CO2) molecules and one water (H2O) molecule. This occurs via a two-step process involving the formation of the intermediate ethanol species before its complete oxidation.
+
+
+ You are an expert in chemical reaction kinetics. Your job is to propose plausible kinetic equations for a given global reaction.
+
+    * INSTRUCTIONS:
+    - Do not hallucinate information. Provide only actual or derivable information relevant to completing the task.
+    - You can propose at most three candidates.
+    - Give a short explanation for each proposal.
+
+    * EXAMPLE:
+    BEGINNING OF EXAMPLE
+    - Global reaction: CH3CH2OH + O2 → CH3COOH + H2O
+    - Known intermediate species: CH3CHO
+    - Answer: r = k1 * [CH3CH2OH] * [O2]^(1/2) if the first step of the mechanism is the determinant step.
+    END OF EXAMPLE
+
+    * TASK:
+    - Propose a kinetic equation for the following GLOBAL reaction: C2H6 + 7/2 O2 → 2 CO2 + 3 H2O
+
+    * ADDITIONAL INFORMATION:
+    - Known intermediate species: ['C2H5OH']
+    - The mechanism has at most 2 elementary steps.
+    - Additional information: gas phase, elevated temperature (~400°C), 1 atm
+    
+    BEGINNING OF SOLUTION
+    Based on the known intermediate species and the conditions provided, we can consider two possible mechanisms with two elementary steps each. Here are my proposals:
+
+Proposal 1:
+r1 = k1[C2H6][O2]/[(k-1)[C2H5OH]]^(-(k+1)/2)
+This equation assumes that the rate-determining step involves the formation of 'C2H5OH' from C2H6 and O2, followed by the dissociation of 'C2H5OH' into CO2 and H2O. The fractional order with respect to 'C2H5OH' reflects its role as a transition state in the mechanism.
+
+Explanation: In this mechanism, the first step is the formation of 'C2H5OH', which is assumed to be reversible according to Le Chatelier's principle. The second step is the dissociation of 'C2H5OH' into CO2 and H2O. Since there is no explicit reference to the concentration of 'C2H5OH', it is implicitly treated as a transition state. This assumption is consistent with the fact that the reaction proceeds via an intermediate that is less stable than the starting materials.
+
+Proposal 2:
+r2 = k2[C2H6][O2]^2/(k-1)^2[C2H5OH]
+This equation assumes that both the formation of 'C2H5OH' and its dissociation into CO2 and H2O occur simultaneously in the rate-determining step. The square of the concentration of O2 reflects its role in promoting the simultaneous reactions.
+
+Explanation: In this mechanism, the first step is the concurrent formation of 'C2H5
