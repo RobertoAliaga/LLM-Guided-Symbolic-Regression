@@ -1,0 +1,13 @@
+# Python virtual environment
+venv/
+
+# Python temporary files
+__pycache__/
+*.pyc
+*.pyo
+
+# Jupyter Notebook checkpoints (si aplican)
+.ipynb_checkpoints/
+
+# Archivos de logs
+*.log
