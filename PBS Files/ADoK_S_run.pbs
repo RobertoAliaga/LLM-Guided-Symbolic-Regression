@@ -1,0 +1,19 @@
+#PBS -l walltime=00:10:00
+#PBS -l select=1:ncpus=1:mem=16gb
+
+# Module load
+ml tools/prod
+ml load CUDA/12.1.1
+ml Julia/1.10.4-linux-x86_64
+
+source ~/venv/ADOKvenv/bin/activate 
+
+cp -rv "$PBS_O_WORKDIR/auto_discov_kin_rate_models/ADoK-S/Hydrodealkylation of Toluene" $TMPDIR
+
+cd $TMPDIR
+
+python "Hydrodealkylation of Toluene/sym_reg_models.py"
+
+mv $TMPDIR/Experiment_*.png $PBS_O_WORKDIR
+
+
