@@ -1,6 +1,7 @@
 # Import required packages
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig
+access_token = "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"
 
 # Model selection and trust_remote_code 
 model_name = "Qwen/Qwen3-14B"
@@ -34,26 +35,30 @@ def generate_kinetic_model(info, generation_config):
         1) The global reaction.
         2) Products and reactants names (if known).
         3) The available experimental (concentration vs time) data. 
-        4) The current best candidate rate laws found by Symbolic Regression, with their complexity and parameters number.
+        4) The current 2 best candidate rate laws found by Symbolic Regression, with their AIC value.
 
-    - Your task:    
-    - You must propose at most three physically and chemically plausible candidates.
-    - Give a short explanation for each proposal, in ENGLISH.
+    * TASK:
+    - Propose a NEW kinetic equation for the following GLOBAL reaction, considering the available experimental data and the current best candidates.
+    - The proposed equation CANNOT be the same as any of the current best candidates. Consider you can include new terms, remove existing terms, or change the exponent of the existing terms.
+    - You can use all the products and reactants names in the proposed kinetic equation, but you are not obligated to use all of them. You can also include new terms that are not present in the current best candidates.
+    - Give a brief explanation of the proposed kinetic equation.
+
+    * INPUTS:
+    1) Global reaction: {info["balanced_reaction"]}.
+    2) Products names: ({info["products"]}). Reactants names: ({info["reactants"]}).
+    3) Available experimental data: {info["available_data"]}.
+    4) Current best candidate rate laws: {info["best_candidates"]}.
+    5) Additional information: {info["additional_info"]}.
 
     * EXAMPLE:
     BEGINNING OF EXAMPLE
-    - Global reaction: CH3CH2OH + O2 → CH3COOH + H2O
-    - Answer: r = k1 * [CH3CH2OH] * [O2]^(1/2) if the first step of the mechanism is the determinant step.
+    1) Global reaction: CH3CH2OH + O2 → CH3COOH + H2O.
+    2) Products names: ("Acetic Acid (A): CH3COOH", "Water (W): H2O"). Reactants names: ("Ethanol (E): CH3CH2OH", "Oxygen (O2): O2").
+    3) Available experimental data: -
+    4) Current best candidate rate law: -
+
+    Answer: r = k1 * [E] * [O2]^(1/2) considering the first step of the mechanism is the determinant step.
     END OF EXAMPLE
-
-    * TASK:
-    - Propose a kinetic equation for the following GLOBAL reaction, considering the available experimental data and the current best candidates.
-
-    * INPUTS:
-    1) Global reaction: {info["balanced_reaction"]}
-    2) Products names: {info["products"]}. Reactants names: {info["reactants"]}
-    3) Available experimental data: {info["available data"]}
-    4) Current best candidate rate laws: {info["best_candidates"]}
 
     * NOW, GENERATE THE KINETIC EQUATIONS:
     """
@@ -69,27 +74,17 @@ def generate_kinetic_model(info, generation_config):
 
     return proposed_kinetic_model
 
-# Data for tests
+# Test for Experiment 1
 info = {"balanced_reaction": "C6H5CH3 + H2 ↔ C6H6 + CH4", 
         "products": ["Benzene (B): C6H6", "Methane (M): CH4"],
         "reactants": ["Toluene (T): C6H5CH3", "Hydrogen (H): H2"],
-        "available_data": [],
-        "best_candidates": ["""Complexity,Loss,Equation
-                            1,0.15388551,"-0.2056295"
-                            3,0.095884696,"(-0.18332136 * T)"
-                            5,0.016883017,"((-0.064595506 * H) * T)"
-                            7,0.016544057,"((-0.066248365 * (T + -0.062446766)) * H)"
-                            9,0.01563056,"(-0.068028964 * (T * (H + (-0.19443408 * B))))"
-                            11,0.0129779475,"((-0.06685225 * H) * (T + (-0.068028964 / (B + -1.8936863))))"
-                            13,0.0117370235,"(-0.06705347 * ((T - (0.055491243 / ((-1.3703171 + B) - T))) * H))"
-                            15,0.011572072,"(-0.06705347 * ((T - (0.055491243 / ((-1.3703171 + B) - T))) * (H + -0.06705347)))"
-                            17,0.010870828,"(-0.06705347 * ((T - (0.055491243 / ((-1.3703171 + B) - T))) * (H + (B * -0.19443408))))"
-                            19,0.010429137,"(-0.06705347 * (((T - (0.055491243 / ((-1.3703171 + B) - T))) * (H + (B * -0.19443408))) + 0.2671275))"
-                            21,0.010345725,"(-0.06705347 * (((T - (0.055491243 / (((-1.3126397 + B) + -0.06685225) - T))) * (H + (B * -0.19443408))) - -0.2721573))"
-                            23,0.010091627,"(-0.06705347 * (((T - (0.055491243 / (((-1.3126397 + B) + -0.06705347) - T))) * (H + ((B * -0.06705347) * B))) + 0.35970107))"
-                            25,0.009873001,"(-0.06705347 * (((T - (0.055491243 / (((-1.3126397 + B) + -0.06705347) - T))) * (H + ((B * (-0.06705347 * 1.4773937)) * B))) + 0.44794884))"
-                            """],
-        "additional_info": "" 
+        "available_data": {"Time [h]": [ 0, 0.345, 0.69, 1.034, 1.379, 1.724, 2.069, 2.414, 2.759, 3.103, 3.448, 3.793, 4.138, 4.483, 4.828, 5.172, 5.517, 5.862, 6.207, 6.552, 6.897, 7.241, 7.586, 7.931, 8.276, 8.621, 8.966, 9.31, 9.655, 10],
+                           "Toluene concentration [mol/L]": [1.308, 0.87, 0.805, 0.38, 0.665, 0.244, 0.151, 0.0, 0.098, 0.0, 0.002, 0.143, 0.376, 0.0, 0.307, 0.0, 0.176, 0.0, 0.183, 0.161, 0.136, 0.399, 0.03, 0.134, 0.0, 0.0, 0.234, 0.227, 0.053, 0.0],
+                           "Hydrogen concentration [mol/L]": [8.182, 7.676, 8.015, 7.659, 7.343, 7.446, 7.28, 7.466, 7.186, 7.104, 6.85, 7.388, 7.329, 6.986, 7.434, 6.965, 6.745, 6.808, 7.091, 6.835, 7.071, 6.888, 7.017, 7.019, 7.294, 6.916, 6.921, 6.911, 7.047, 7.246],
+                           "Benzene concentration [mol/L]": [1.701, 2.735, 2.474, 2.618, 2.347, 2.676, 2.926, 3.034, 2.934, 2.582, 2.959, 2.869, 2.85, 2.893, 3.134, 2.992, 2.752, 2.852, 2.632, 3.132, 3.242, 2.913, 2.777, 2.776, 2.933, 2.922, 3.233, 2.799, 3.199, 3.241],
+                           "Methane concentration [mol/L]": [3.12, 3.043, 3.036, 3.5, 3.39, 3.622, 4.023, 3.52, 3.873, 3.676, 3.484, 3.885, 3.616, 3.898, 3.847, 4.071, 4.017, 3.611, 3.747, 3.943, 3.908, 3.991, 4.052, 3.835, 3.83, 4.182, 4.114, 3.861, 3.77, 3.891]},
+        "best_candidates": [['-0.07106305*H*T', "AIC: -65.23", "Loss: 0.036861278"], ['T*(0.0187647558216013*B - 0.07587517*H)', "AIC: -63.39", "Loss: 0.035013568"]],
+        "additional_info": "Remember that the kinetic law of each species is related by this equation: r = -dT/dt = -dH/dt = dB/dt = dM/dt. Data is noisy and the reaction is reversible." 
  }
 
 # Test kinetic law generation
