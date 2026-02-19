@@ -20,6 +20,39 @@ from beecolpy import abc
 np.random.seed(1998)
 
 "##############################################################################"
+"###################### CONFIGURATION - SELECT EXPERIMENTS ####################"
+"##############################################################################"
+
+# SELECT WHICH EXPERIMENTS TO RUN
+# Option 1: Single experiment (uncomment one)
+# EXPERIMENTS_TO_RUN = [1]    # Run only Experiment 1
+# EXPERIMENTS_TO_RUN = [7]    # Run only Experiment 7
+
+# Option 2: Multiple experiments (uncomment)
+EXPERIMENTS_TO_RUN = [7]    # Change this list to select experiments: [1, 2, 3] or [7] etc.
+
+# Define all available initial conditions
+ALL_INITIAL_CONDITIONS = {
+    #"ic_1": np.array([1, 8, 2, 3]),
+    #"ic_2": np.array([5, 8, 0, 0.5]),
+    #"ic_3": np.array([5, 3, 0, 0.5]),
+    #"ic_4": np.array([1, 3, 0, 3]),
+    #"ic_5": np.array([1, 8, 2, 0.5]),
+    
+    "ic_6": np.array([1.94826324, 7.50278396, 1.23241117, 2.50459284]),
+    #"ic_7": np.array([2.55993151, 5.65413,    0.34092095, 2.33720479])
+}
+
+# Create initial conditions dict for selected experiments
+initial_conditions = {}
+for exp_num in EXPERIMENTS_TO_RUN:
+    ic_key = f"ic_{exp_num}"
+    if ic_key in ALL_INITIAL_CONDITIONS:
+        initial_conditions[ic_key] = ALL_INITIAL_CONDITIONS[ic_key]
+    else:
+        print(f"Warning: Experiment {exp_num} (ic_{exp_num}) not found in ALL_INITIAL_CONDITIONS")
+
+"##############################################################################"
 "####################### Synthetic data from case study #######################"
 "##############################################################################"
 
@@ -37,16 +70,6 @@ def kinetic_model(t, z):
 
 # Plotting the data given
 species = ['T', 'H', 'B', 'M']
-initial_conditions = {
-    #"ic_1": np.array([1, 8, 2, 3]),
-    #"ic_2": np.array([5, 8, 0, 0.5]),
-    #"ic_3": np.array([5, 3, 0, 0.5]),
-    #"ic_4": np.array([1, 3, 0, 3]),
-    #"ic_5": np.array([1, 8, 2, 0.5]),
-    
-    #"ic_6": np.array([1.94826324, 7.50278396, 1.23241117, 2.50459284]),
-    "ic_7": np.array([2.55993151, 5.65413,    0.34092095, 2.33720479])
-}
 
 num_exp = len(initial_conditions)
 num_species = len(species)
@@ -60,15 +83,15 @@ noise = [np.random.normal(0, STD, size = (num_species, timesteps)) for i in rang
 in_silico_data = {}
 no_noise_data = {}
 
-for i in range(num_exp):
-    #ic = initial_conditions["ic_" + str(i + 1)]
-    ic = initial_conditions["ic_7"]
+for i, exp_num in enumerate(EXPERIMENTS_TO_RUN):
+    ic_key = f"ic_{exp_num}"
+    ic = initial_conditions[ic_key]
     solution = solve_ivp(kinetic_model, t, ic, t_eval = t_eval, method = "RK45")
-    in_silico_data["exp_" + str(i + 1)] = np.clip(solution.y + noise[i], 0, 1e99)
-    no_noise_data["exp_" + str(i + 1)] = solution.y
+    in_silico_data[f"exp_{exp_num}"] = np.clip(solution.y + noise[i], 0, 1e99)
+    no_noise_data[f"exp_{exp_num}"] = solution.y
 
 print(np.round(time,3))
-print(np.round(in_silico_data["exp_1"],3).tolist())
+print(np.round(in_silico_data[f"exp_{EXPERIMENTS_TO_RUN[0]}"],3).tolist())
 
 "##############################################################################"
 "###################### Symbolic Regresion Concentration ######################"
@@ -76,13 +99,15 @@ print(np.round(in_silico_data["exp_1"],3).tolist())
 # Running symbolic regression and making csv file with best expressions for
 # The concentration profiles - an expression dependent on time
 # The while loop is to ensure that the algorithm runs until it gets results
-for i in range(num_exp):
+
+for exp_num in EXPERIMENTS_TO_RUN:
+    exp_key = f"exp_{exp_num}"
     for j in range(num_species):
         successful = False
         while successful is False:
             try:
                 X = time.reshape(-1, 1)
-                Y = in_silico_data["exp_" + str(i + 1)][j].reshape(-1, 1)
+                Y = in_silico_data[exp_key][j].reshape(-1, 1)
 
                 model = PySRRegressor(
                     niterations = 200,
@@ -93,15 +118,14 @@ for i in range(num_exp):
                     maxsize = 9,
                     timeout_in_seconds = 300,
                     parsimony = 1e-5,
-                    run_id = f"{species[j]}_{i+1}",
-                    output_directory = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/New SR",
-                    #temp_equation_file = True
+                    run_id = f"{species[j]}_{exp_num}",
+                    output_directory = f"ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Exp{exp_num}/SR",
                 )
 
                 model.fit(X, Y, variable_names = ["t"])
                 successful = True
             except Exception as e:
-                print(f"SR failed for exp {i+1}, species {j}: {e}")
+                print(f"SR failed for exp {exp_num}, species {j}: {e}")
                 break
 
 "##############################################################################"
@@ -173,166 +197,204 @@ def optimize_sr_equation(equation_str, time_data, concentration_data):
 optimized_concentrations = {}
 best_model_conc = {}  # Store best model for each species
 
-for j in range(num_species):
-    if j == 0:
-        file_name = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/New SR/T_1/hall_of_fame.csv"
-        spec_name = "T"
-    elif j == 1:
-        file_name = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/New SR/H_1/hall_of_fame.csv"
-        spec_name = "H"
-    elif j == 2:
-        file_name = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/New SR/B_1/hall_of_fame.csv"
-        spec_name = "B"
-    else:
-        file_name = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/New SR/M_1/hall_of_fame.csv"
-        spec_name = "M"
+for exp_num in EXPERIMENTS_TO_RUN:
+    exp_key = f"exp_{exp_num}"
+    print(f"\n{'='*70}")
+    print(f"Processing Experiment {exp_num} - Concentration Models")
+    print(f"{'='*70}")
     
-    # Read SR equations from CSV
-    data = pd.read_csv(file_name)
-    equations = data["Equation"].values
+    best_model_conc[exp_key] = {}
     
-    concentration_obs = in_silico_data["exp_1"][j]
-    
-    # Keep track of all models with their SSE and AIC values
-    all_models = []
-    
-    for idx, eq in enumerate(equations):
-        try:
-            params, eq_sse = optimize_sr_equation(str(eq), time, concentration_obs)
-            # Count parameters in equation
-            num_params = len(params)
-            # Calculate AIC: AIC = 2k + n*ln(SSE/n) where k is number of parameters and n is number of data points
-            n_data = len(time)
-            aic = 2 * num_params + n_data * np.log(eq_sse / n_data) if eq_sse > 0 else 1e99
-            all_models.append({
-                'index': idx,
-                'equation': equations[idx],
-                'parameters': params,
-                'sse': eq_sse,
-                'num_params': num_params,
-                'aic': aic
-            })
-        except:
-            continue
-    
-    # Sort by AIC (best first)
-    all_models.sort(key=lambda x: x['aic'])
-    
-    # Keep top 10 models
-    top_n = min(10, len(all_models))
-    optimized_concentrations[spec_name] = all_models[:top_n]
-    
-    # Select best model (lowest AIC) for derivative calculation
-    best_model_conc[spec_name] = all_models[0]
-    
-    print(f"\n{spec_name}: Top {top_n} models (sorted by AIC):")
-    for rank, model in enumerate(all_models[:top_n], 1):
-        print(f"  Rank {rank}: INDEX = {model['index']}, AIC = {model['aic']:.6f}, SSE = {model['sse']:.6f}, Params = {model['num_params']}")
+    for j in range(num_species):
+        spec_name = species[j]
+        
+        if j == 0:
+            file_name = f"ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Exp{exp_num}/SR/{spec_name}_{exp_num}/hall_of_fame.csv"
+        elif j == 1:
+            file_name = f"ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Exp{exp_num}/SR/{spec_name}_{exp_num}/hall_of_fame.csv"
+        elif j == 2:
+            file_name = f"ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Exp{exp_num}/SR/{spec_name}_{exp_num}/hall_of_fame.csv"
+        else:
+            file_name = f"ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Exp{exp_num}/SR/{spec_name}_{exp_num}/hall_of_fame.csv"
+        
+        # Read SR equations from CSV
+        data = pd.read_csv(file_name)
+        equations = data["Equation"].values
+        pysr_loss = data["Loss"].values  # Get PySR's Loss (MSE from SR)
+        
+        concentration_obs = in_silico_data[exp_key][j]
+        
+        # Keep track of all models with their SSE and AIC values
+        all_models = []
+        
+        for idx, eq in enumerate(equations):
+            try:
+                # Use PySR's Loss directly - it's already optimized!
+                pysr_loss_val = pysr_loss[idx]
+                eq_sse = pysr_loss_val * len(time)  # Convert MSE to SSE
+                
+                # Count parameters using sympy (like sym_reg_models.py does)
+                eq_sympy = sympify(str(eq))
+                params_from_sympy = list(eq_sympy.atoms(Float))
+                num_params = len(params_from_sympy)
+                
+                # Calculate AIC: AIC = 2k + n*ln(SSE/n) where k is number of parameters and n is number of data points
+                n_data = len(time)
+                aic = 2 * num_params + n_data * np.log(eq_sse / n_data) if eq_sse > 0 else 1e99
+                
+                all_models.append({
+                    'index': idx,
+                    'equation': equations[idx],
+                    'num_params': num_params,
+                    'sse': eq_sse,
+                    'aic': aic
+                })
+            except Exception as e:
+                print(f"    Error on equation {idx}: {e}")
+                continue
+        
+        # Sort by AIC (best first)
+        all_models.sort(key=lambda x: x['aic'])
+        
+        # Keep top 10 models
+        top_n = min(10, len(all_models))
+        optimized_concentrations[f"{exp_key}_{spec_name}"] = all_models[:top_n]
+        
+        # Select best model (lowest AIC) for derivative calculation
+        best_model_conc[exp_key][spec_name] = all_models[0]
+        
+        print(f"\n{spec_name}: Top {top_n} models (sorted by AIC):")
+        print(f"  {'Rank':<5} {'AIC':<12} {'SSE':<12} {'Params':<8}")
+        print(f"  {'-'*5} {'-'*12} {'-'*12} {'-'*8}")
+        for rank, model in enumerate(all_models[:top_n], 1):
+            print(f"  {rank:<5} {model['aic']:<12.6f} {model['sse']:<12.6f} {model['num_params']:<8}")
 
 # Save optimized concentration results to file
 import json
+import os
 
-# Prepare data for JSON serialization (convert numpy arrays to lists)
-optimized_results_to_save = {}
-for spec, models_list in optimized_concentrations.items():
-    optimized_results_to_save[spec] = []
-    for model in models_list:
-        optimized_results_to_save[spec].append({
-            'equation': str(model['equation']),
-            'parameters': model['parameters'].tolist() if isinstance(model['parameters'], np.ndarray) else model['parameters'],
-            'sse': float(model['sse']),
-            'aic': float(model['aic']),
-            'num_params': int(model['num_params']),
-            'index': int(model['index'])
-        })
-
-# Save to JSON file
-output_file = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/optimized_concentration_models_Exp1.json"
-with open(output_file, 'w') as f:
-    json.dump(optimized_results_to_save, f, indent=4)
-
-print(f"\nOptimized concentration models saved to: {output_file}")
+for exp_num in EXPERIMENTS_TO_RUN:
+    exp_key = f"exp_{exp_num}"
+    
+    # Prepare data for JSON serialization (convert numpy arrays to lists)
+    optimized_results_to_save = {}
+    for spec in species:
+        dict_key = f"{exp_key}_{spec}"
+        if dict_key in optimized_concentrations:
+            optimized_results_to_save[spec] = []
+            for model in optimized_concentrations[dict_key]:
+                optimized_results_to_save[spec].append({
+                    'equation': str(model['equation']),
+                    'sse': float(model['sse']),
+                    'aic': float(model['aic']),
+                    'num_params': int(model['num_params']),
+                    'index': int(model['index'])
+                })
+    
+    # Create output directory if it doesn't exist
+    output_dir = f"ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Exp{exp_num}"
+    os.makedirs(output_dir, exist_ok=True)
+    
+    # Save to JSON file
+    output_file = f"{output_dir}/optimized_concentration_models_Exp{exp_num}.json"
+    with open(output_file, 'w') as f:
+        json.dump(optimized_results_to_save, f, indent=4)
+    
+    print(f"\nOptimized concentration models saved to: {output_file}")
 
 "##############################################################################"
 "#################### Calculate Derivatives ####################################"
 "##############################################################################"
 
 # Calculate derivatives from the best concentration models for each species
-derivatives_exp1 = {}
+derivatives_dict = {}  # Will store derivatives for each experiment
 
-for spec_name in ['T', 'H', 'B', 'M']:
-    if spec_name not in best_model_conc:
-        continue
+for exp_num in EXPERIMENTS_TO_RUN:
+    exp_key = f"exp_{exp_num}"
+    print(f"\nCalculating derivatives for Experiment {exp_num}...")
     
-    best_model = best_model_conc[spec_name]
-    equation = str(best_model['equation'])
-    params = best_model['parameters']
+    derivatives_exp = {}
     
-    # Replace parameters in equation with their optimized values
-    param_equation = equation
-    for i, p in enumerate(params):
-        param_equation = param_equation.replace(f"c{i}", str(p))
+    for spec_name in ['T', 'H', 'B', 'M']:
+        if exp_key not in best_model_conc or spec_name not in best_model_conc[exp_key]:
+            continue
+        
+        best_model = best_model_conc[exp_key][spec_name]
+        equation = str(best_model['equation'])
+        
+        # Create a function for the concentration model using the equation directly
+        # The equation already has PySR's optimized parameters embedded
+        def conc_func(t, eq=equation):
+            eq_eval = eq.replace("exp", "np.exp").replace("x0", str(t))
+            try:
+                return eval(eq_eval)
+            except:
+                return np.nan
+        
+        # Calculate derivatives numerically
+        derivatives = np.zeros(timesteps)
+        der = nd.Derivative(conc_func, step=1e-6)
+        
+        for h in range(timesteps):
+            try:
+                derivatives[h] = der(time[h])
+            except:
+                derivatives[h] = np.nan
+        
+        derivatives_exp[spec_name] = derivatives
+        print(f"  {spec_name}: Derivatives calculated (AIC={best_model['aic']:.6f})")
     
-    # Create a function for the concentration model
-    def conc_func(t, eq=param_equation):
-        eq_eval = eq.replace("exp", "np.exp").replace("x0", str(t))
-        try:
-            return eval(eq_eval)
-        except:
-            return np.nan
-    
-    # Calculate derivatives numerically
-    derivatives = np.zeros(timesteps)
-    der = nd.Derivative(conc_func, step=1e-6)
-    
-    for h in range(timesteps):
-        try:
-            derivatives[h] = der(time[h])
-        except:
-            derivatives[h] = np.nan
-    
-    derivatives_exp1[spec_name] = derivatives
-    print(f"\n{spec_name}: Derivatives calculated for best concentration model (AIC={best_model['aic']:.6f})")
+    derivatives_dict[exp_key] = derivatives_exp
 
 "##############################################################################"
 "#################### Save Estimated Derivatives to File #######################"
 "##############################################################################"
 
-# Save derivatives to CSV file
-derivatives_df = pd.DataFrame({
-    'Time': time,
-    'T_derivative': derivatives_exp1['T'],
-    'H_derivative': derivatives_exp1['H'],
-    'B_derivative': derivatives_exp1['B'],
-    'M_derivative': derivatives_exp1['M']
-})
-
-derivatives_output_file = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/estimated_derivatives_Exp1.csv"
-derivatives_df.to_csv(derivatives_output_file, index=False)
-print(f"\nEstimated derivatives saved to: {derivatives_output_file}")
-
-# Also save as JSON for consistency with other results
-derivatives_json = {
-    'Time': time.tolist(),
-    'T_derivative': derivatives_exp1['T'].tolist(),
-    'H_derivative': derivatives_exp1['H'].tolist(),
-    'B_derivative': derivatives_exp1['B'].tolist(),
-    'M_derivative': derivatives_exp1['M'].tolist()
-}
-
-derivatives_json_file = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/estimated_derivatives_Exp1.json"
-with open(derivatives_json_file, 'w') as f:
-    json.dump(derivatives_json, f, indent=4)
-print(f"Estimated derivatives also saved as JSON: {derivatives_json_file}")
+# Save derivatives to CSV and JSON files for each experiment
+for exp_num in EXPERIMENTS_TO_RUN:
+    exp_key = f"exp_{exp_num}"
+    if exp_key not in derivatives_dict:
+        continue
+    
+    derivatives_exp = derivatives_dict[exp_key]
+    output_dir = f"ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Exp{exp_num}"
+    os.makedirs(output_dir, exist_ok=True)
+    
+    # Save derivatives to CSV file
+    derivatives_df = pd.DataFrame({
+        'Time': time,
+        'T_derivative': derivatives_exp.get('T', np.full(timesteps, np.nan)),
+        'H_derivative': derivatives_exp.get('H', np.full(timesteps, np.nan)),
+        'B_derivative': derivatives_exp.get('B', np.full(timesteps, np.nan)),
+        'M_derivative': derivatives_exp.get('M', np.full(timesteps, np.nan))
+    })
+    
+    derivatives_output_file = f"{output_dir}/estimated_derivatives_Exp{exp_num}.csv"
+    derivatives_df.to_csv(derivatives_output_file, index=False)
+    print(f"Estimated derivatives saved to: {derivatives_output_file}")
+    
+    # Also save as JSON for consistency with other results
+    derivatives_json = {
+        'Time': time.tolist(),
+        'T_derivative': derivatives_exp.get('T', np.full(timesteps, np.nan)).tolist(),
+        'H_derivative': derivatives_exp.get('H', np.full(timesteps, np.nan)).tolist(),
+        'B_derivative': derivatives_exp.get('B', np.full(timesteps, np.nan)).tolist(),
+        'M_derivative': derivatives_exp.get('M', np.full(timesteps, np.nan)).tolist()
+    }
+    
+    derivatives_json_file = f"{output_dir}/estimated_derivatives_Exp{exp_num}.json"
+    with open(derivatives_json_file, 'w') as f:
+        json.dump(derivatives_json, f, indent=4)
+    print(f"Estimated derivatives also saved as JSON: {derivatives_json_file}")
 
 print("\n" + "="*70)
 print("STEP 2: Symbolic Regression on RATES (Derivatives)")
 print("="*70)
 
-# Create output directory for rate models if it doesn't exist
-import os
-rate_model_dir = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Rate Models"
-os.makedirs(rate_model_dir, exist_ok=True)
+# Create output directories for rate models if they don't exist
+for exp_num in EXPERIMENTS_TO_RUN:
+    rate_model_dir = f"ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Exp{exp_num}/Rate Models"
+    os.makedirs(rate_model_dir, exist_ok=True)
 
 "##############################################################################"
 "•••••••••• Part 1: Define Helper Functions for Rate Optimization •••••••••••"
@@ -418,103 +480,132 @@ def evaluate_rate_equation(equation_str, concentration_data):
 "Part 2: Symbolic Regression on Rate Equations & Parameter Optimization"
 "##############################################################################"
 
-# Prepare data for rate SR: concentrations are input features, derivatives are targets
-# Features: [T, H, B, M] concentrations at each time point
-# Targets: derivatives for each species
+best_model_rate_dict = {}  # Store best model for each experiment
 
-optimized_rates = {}
-best_model_rate = {}
-
-# Use T species derivatives to infer the rate (they all have coefficient -1)
-spec_name = 'T'
-
-# Get concentration data and derivatives
-X_rate = in_silico_data["exp_1"].T  # Shape: (timesteps, 4) - concentrations at each time point
-Y_rate = derivatives_exp1[spec_name].reshape(-1, 1)  # Shape: (timesteps, 1) - derivatives
-
-successful = False
-attempts = 0
-while successful is False and attempts < 3:
-    try:
-        model_rate = PySRRegressor(
-            niterations=200,
-            binary_operators=["+", "*", "/", "-"],
-            unary_operators=["exp"],
-            model_selection="accuracy",
-            elementwise_loss="loss(x, y) = (x - y)^2",
-            maxsize=12,
-            timeout_in_seconds=300,
-            parsimony=1e-5,
-            run_id=f"rate_{spec_name}_1",
-            output_directory="ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Rate Models",
-        )
-        
-        model_rate.fit(X_rate, Y_rate, variable_names=["T", "H", "B", "M"])
-        successful = True
-    except Exception as e:
-        attempts += 1
-        print(f"SR failed for rate, attempt {attempts}: {e}")
-
-if not successful:
-    print(f"Could not generate rate models")
-else:
+for exp_num in EXPERIMENTS_TO_RUN:
+    exp_key = f"exp_{exp_num}"
+    print(f"\n{'='*70}")
+    print(f"Processing Experiment {exp_num} - Rate Models")
+    print(f"{'='*70}")
+    
+    # Access derivatives for this experiment
+    if exp_key not in derivatives_dict:
+        print(f"No derivatives available for {exp_key}")
+        continue
+    
+    derivatives_exp = derivatives_dict[exp_key]
+    
+    # Prepare data for rate SR: concentrations are input features, derivatives are targets
+    # Features: [T, H, B, M] concentrations at each time point
+    # Targets: derivatives for each species
+    
+    # Use T species derivatives to infer the rate (they all have coefficient -1)
+    spec_name = 'T'
+    
+    if spec_name not in derivatives_exp:
+        print(f"T derivatives not available for {exp_key}")
+        continue
+    
+    # Get concentration data and derivatives
+    X_rate = in_silico_data[exp_key].T  # Shape: (timesteps, 4) - concentrations at each time point
+    Y_rate = derivatives_exp[spec_name].reshape(-1, 1)  # Shape: (timesteps, 1) - derivatives
+    
+    successful = False
+    attempts = 0
+    while successful is False and attempts < 3:
+        try:
+            rate_model_dir = f"ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Exp{exp_num}/Rate Models"
+            model_rate = PySRRegressor(
+                niterations=200,
+                binary_operators=["+", "*", "/", "-"],
+                unary_operators=["exp"],
+                model_selection="accuracy",
+                elementwise_loss="loss(x, y) = (x - y)^2",
+                maxsize=12,
+                timeout_in_seconds=300,
+                parsimony=1e-5,
+                run_id=f"rate_{spec_name}_{exp_num}",
+                output_directory=rate_model_dir,
+            )
+            
+            model_rate.fit(X_rate, Y_rate, variable_names=["T", "H", "B", "M"])
+            successful = True
+        except Exception as e:
+            attempts += 1
+            print(f"SR failed for rate Exp{exp_num}, attempt {attempts}: {e}")
+    
+    if not successful:
+        print(f"Could not generate rate models for Experiment {exp_num}")
+        continue
+    
     # Read rate equations from the hall of fame
-    rate_csv = f"ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Rate Models/rate_{spec_name}_1/hall_of_fame.csv"
+    rate_csv = f"ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Exp{exp_num}/Rate Models/rate_{spec_name}_{exp_num}/hall_of_fame.csv"
     try:
         rate_data = pd.read_csv(rate_csv)
         rate_equations = rate_data["Equation"].values
+        rate_pysr_loss = rate_data["Loss"].values  # Get PySR's Loss
     except:
-        print(f"Could not read rate equations")
+        print(f"Could not read rate equations from {rate_csv}")
         rate_equations = []
+    
+    if len(rate_equations) == 0:
+        print(f"No rate equations found")
+        continue
     
     # Keep track of all rate models with their SSE and AIC values
     all_rate_models = []
     
     for idx, eq in enumerate(rate_equations):
         try:
-            params, eq_sse = optimize_rate_equation(str(eq), X_rate, Y_rate.flatten())
-            # Count parameters in equation
-            num_params = len(params)
+            # Use PySR's Loss directly - it's already optimized!
+            pysr_loss_val = rate_pysr_loss[idx]
+            eq_sse = pysr_loss_val * len(Y_rate)  # Convert MSE to SSE
+            
+            # Count parameters using sympy
+            eq_sympy = sympify(str(eq))
+            params_from_sympy = list(eq_sympy.atoms(Float))
+            num_params = len(params_from_sympy)
+            
             # Calculate AIC: AIC = 2k + n*ln(SSE/n) where k is number of parameters and n is number of data points
             n_data = len(Y_rate)
             aic = 2 * num_params + n_data * np.log(eq_sse / n_data) if eq_sse > 0 else 1e99
             all_rate_models.append({
                 'index': idx,
                 'equation': rate_equations[idx],
-                'parameters': params,
                 'sse': eq_sse,
                 'num_params': num_params,
                 'aic': aic
             })
-        except:
+        except Exception as e:
+            print(f"    Error on rate equation {idx}: {e}")
             continue
     
     if len(all_rate_models) == 0:
         print(f"No valid rate models found")
-    else:
-        # Sort by AIC (best first)
-        all_rate_models.sort(key=lambda x: x['aic'])
-        
-        # Select the best model
-        best_model_rate['rate'] = all_rate_models[0]
-        
-        print(f"\nRate Equation: Best model (selected by AIC):")
-        model = all_rate_models[0]
-        print(f"  INDEX = {model['index']}, AIC = {model['aic']:.6f}, SSE = {model['sse']:.6f}, Params = {model['num_params']}")
-        print(f"  Equation: {model['equation']}")
-        print(f"\nStoichiometric coefficients:")
-        print(f"  T: -1 (reactant)")
-        print(f"  H: -1 (reactant)")
-        print(f"  B: +1 (product)")
-        print(f"  M: +1 (product)")
-
-# Save best rate model to file
-best_rate_results_to_save = {}
-if 'rate' in best_model_rate:
-    model = best_model_rate['rate']
+        continue
+    
+    # Sort by AIC (best first)
+    all_rate_models.sort(key=lambda x: x['aic'])
+    
+    # Select the best model
+    best_model_rate_dict[exp_key] = all_rate_models[0]
+    
+    print(f"\nRate Equation: Best model (selected by AIC):")
+    model = all_rate_models[0]
+    print(f"  INDEX = {model['index']}, AIC = {model['aic']:.6f}, SSE = {model['sse']:.6f}, Params = {model['num_params']}")
+    print(f"  Equation: {model['equation']}")
+    print(f"\nStoichiometric coefficients:")
+    print(f"  T: -1 (reactant)")
+    print(f"  H: -1 (reactant)")
+    print(f"  B: +1 (product)")
+    print(f"  M: +1 (product)")
+    
+    # Save best rate model to file
+    output_dir = f"ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Exp{exp_num}"
+    os.makedirs(output_dir, exist_ok=True)
+    
     best_rate_results_to_save = {
         'equation': str(model['equation']),
-        'parameters': model['parameters'].tolist() if isinstance(model['parameters'], np.ndarray) else model['parameters'],
         'sse': float(model['sse']),
         'aic': float(model['aic']),
         'num_params': int(model['num_params']),
@@ -526,26 +617,25 @@ if 'rate' in best_model_rate:
             'M': 1
         }
     }
-
-# Save to JSON file
-output_rate_file = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/best_rate_model_Exp1.json"
-with open(output_rate_file, 'w') as f:
-    json.dump(best_rate_results_to_save, f, indent=4)
-
-print(f"\nBest rate model (with stoichiometric coefficients) saved to: {output_rate_file}")
+    
+    # Save to JSON file
+    output_rate_file = f"{output_dir}/best_rate_model_Exp{exp_num}.json"
+    with open(output_rate_file, 'w') as f:
+        json.dump(best_rate_results_to_save, f, indent=4)
+    
+    print(f"\nBest rate model (with stoichiometric coefficients) saved to: {output_rate_file}")
 
 print("\n" + "="*70)
 print("STEP 3: Create Integrated Rate Model Function")
 print("="*70)
 
-def rate_model_function(z0, rate_equation_str, rate_params, t, t_eval):
+def rate_model_function(z0, rate_equation_str, t, t_eval):
     """
     Create an ODE system from a single rate equation with stoichiometric coefficients.
     
     Parameters:
     - z0: initial conditions [T, H, B, M]
-    - rate_equation_str: the rate equation (single expression)
-    - rate_params: optimized parameters for the rate equation
+    - rate_equation_str: the rate equation (single expression with PySR's optimized parameters)
     - t: time span [t_start, t_end]
     - t_eval: time points for evaluation
     
@@ -558,11 +648,8 @@ def rate_model_function(z0, rate_equation_str, rate_params, t, t_eval):
     - dB/dt = +r (product, coeff = +1)
     - dM/dt = +r (product, coeff = +1)
     """
-    # Prepare rate equation with parameters
-    eq = str(rate_equation_str)
-    for i, p in enumerate(rate_params):
-        eq = eq.replace(f"c{i}", str(p))
-    eq = eq.replace("exp", "np.exp")
+    # Prepare rate equation (already has PySR's optimized parameters embedded)
+    eq = str(rate_equation_str).replace("exp", "np.exp")
     
     def nest(t, z):
         # Evaluate rate expression
@@ -583,16 +670,20 @@ def rate_model_function(z0, rate_equation_str, rate_params, t, t_eval):
     sol = solve_ivp(nest, t, z0, t_eval=t_eval, method="RK45")
     return sol.y, sol.t, sol.status
 
-# Test the integrated rate model with initial conditions
-if 'rate' in best_model_rate:
-    print("\nTesting integrated rate model with initial condition:")
-    rate_model = best_model_rate['rate']
-    ic_test = initial_conditions["ic_1"]
+# Test the integrated rate models with initial conditions
+for exp_num in EXPERIMENTS_TO_RUN:
+    exp_key = f"exp_{exp_num}"
+    if exp_key not in best_model_rate_dict:
+        print(f"\nNo rate model available for Experiment {exp_num}")
+        continue
+    
+    print(f"\nTesting integrated rate model for Experiment {exp_num}:")
+    rate_model = best_model_rate_dict[exp_key]
+    ic_test = initial_conditions[f"ic_{exp_num}"]
     t_span = [0, np.max(time)]
     y_pred, t_pred, status = rate_model_function(
         ic_test, 
         rate_model['equation'],
-        rate_model['parameters'],
         t_span, 
         list(time)
     )
@@ -602,27 +693,35 @@ if 'rate' in best_model_rate:
         print(f"  Final concentrations predicted: T={y_pred[0,-1]:.4f}, H={y_pred[1,-1]:.4f}, B={y_pred[2,-1]:.4f}, M={y_pred[3,-1]:.4f}")
     else:
         print(f"✗ Rate model execution returned status: {status}")
-else:
-    print("\nNo rate model available for testing")
 
 print("\n" + "="*70)
 print("STEP 4: Summary of Best Models")
 print("="*70)
-print("\nConcentration Models (one per species, obtained by optimizing SR equations):")
-for spec in ['T', 'H', 'B', 'M']:
-    if spec in best_model_conc:
-        print(f"  {spec}: AIC={best_model_conc[spec]['aic']:.6f}")
-        print(f"       Eq: {best_model_conc[spec]['equation']}")
 
-print("\nRate Model (single equation for the reaction rate):")
-if 'rate' in best_model_rate:
-    model = best_model_rate['rate']
-    print(f"  AIC={model['aic']:.6f}, SSE={model['sse']:.6f}, Params={model['num_params']}")
-    print(f"  Eq: {model['equation']}")
-    print(f"\n  Applied with stoichiometric coefficients:")
-    print(f"    dT/dt = -r,  dH/dt = -r,  dB/dt = +r,  dM/dt = +r")
-else:
-    print("  (No rate model available)")
+for exp_num in EXPERIMENTS_TO_RUN:
+    exp_key = f"exp_{exp_num}"
+    print(f"\n{'='*70}")
+    print(f"EXPERIMENT {exp_num}")
+    print(f"{'='*70}")
+    
+    print(f"\nConcentration Models (one per species, obtained by optimizing SR equations):")
+    if exp_key in best_model_conc:
+        for spec in ['T', 'H', 'B', 'M']:
+            if spec in best_model_conc[exp_key]:
+                print(f"  {spec}: AIC={best_model_conc[exp_key][spec]['aic']:.6f}")
+                print(f"       Eq: {best_model_conc[exp_key][spec]['equation']}")
+    else:
+        print("  (No concentration models available)")
+    
+    print(f"\nRate Model (single equation for the reaction rate):")
+    if exp_key in best_model_rate_dict:
+        model = best_model_rate_dict[exp_key]
+        print(f"  AIC={model['aic']:.6f}, SSE={model['sse']:.6f}, Params={model['num_params']}")
+        print(f"  Eq: {model['equation']}")
+        print(f"\n  Applied with stoichiometric coefficients:")
+        print(f"    dT/dt = -r,  dH/dt = -r,  dB/dt = +r,  dM/dt = +r")
+    else:
+        print("  (No rate model available)")
 
 print("\n" + "="*70)
 print("WORKFLOW COMPLETE")
