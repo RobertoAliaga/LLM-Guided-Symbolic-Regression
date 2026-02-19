@@ -1,0 +1,3 @@
+Complexity,Loss,Equation
+1,1.0261561e-27,"3.203367e-14"
+5,0.0,"(H - H) * H"
