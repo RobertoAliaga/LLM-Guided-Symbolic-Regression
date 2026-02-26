@@ -6,7 +6,9 @@ import json
 import os
 import re
 import warnings
+from time import perf_counter
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from pysr import PySRRegressor
@@ -17,13 +19,15 @@ from sympy import Float, simplify
 import numdifftools as nd
 
 np.random.seed(1998)
-PARAM_BOUNDS = (-100.0, 100.0)
+PARAM_BOUNDS = (-10, 10)
+STEP8_TOP_MODELS_PER_SPEC = 10
+STEP8_MAX_SOLVE_SECONDS = 5
 
 "##############################################################################"
 "###################### CONFIGURATION - SELECT EXPERIMENTS ####################"
 "##############################################################################"
 
-EXPERIMENTS_TO_RUN = [1, 2, 3, 4, 5, 6, 7]
+EXPERIMENTS_TO_RUN = [1,2,3,4,5]
 BASE_DIR = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene"
 
 ALL_INITIAL_CONDITIONS = {
@@ -460,43 +464,47 @@ def save_derivatives(experiments, derivatives_dict):
 
 
 def run_rate_sr(experiments, in_silico_data, derivatives_dict):
-    for exp_num in experiments:
-        exp_key = f"exp_{exp_num}"
-        if exp_key not in derivatives_dict:
+    exp_keys = [f"exp_{exp_num}" for exp_num in experiments if f"exp_{exp_num}" in derivatives_dict]
+    if not exp_keys:
+        return
+
+    rate_model_dir = f"{BASE_DIR}/Global/Rate Models"
+    os.makedirs(rate_model_dir, exist_ok=True)
+
+    X_rate_all = np.vstack([in_silico_data[exp_key].T for exp_key in exp_keys])
+
+    for spec in SPECIES:
+        y_blocks = [
+            derivatives_dict[exp_key][spec].reshape(-1, 1)
+            for exp_key in exp_keys
+            if spec in derivatives_dict[exp_key]
+        ]
+        if not y_blocks:
             continue
 
-        rate_model_dir = f"{BASE_DIR}/Exp{exp_num}/Rate Models"
-        os.makedirs(rate_model_dir, exist_ok=True)
+        Y_rate_all = np.vstack(y_blocks)
+        successful = False
+        attempts = 0
 
-        X_rate = in_silico_data[exp_key].T
+        while not successful and attempts < 3:
+            try:
+                model_rate = PySRRegressor(
+                    niterations=200,
+                    binary_operators=["+", "*", "/", "-"],
+                    model_selection="accuracy",
+                    elementwise_loss="loss(x, y) = (x - y)^2",
+                    maxsize=25,
+                    timeout_in_seconds=300,
+                    parsimony=1e-5,
+                    run_id=f"rate_{spec}_global",
+                    output_directory=rate_model_dir,
+                )
 
-        for spec in SPECIES:
-            if spec not in derivatives_dict[exp_key]:
-                continue
-
-            Y_rate = derivatives_dict[exp_key][spec].reshape(-1, 1)
-            successful = False
-            attempts = 0
-
-            while not successful and attempts < 3:
-                try:
-                    model_rate = PySRRegressor(
-                        niterations=200,
-                        binary_operators=["+", "*", "/", "-"],
-                        model_selection="accuracy",
-                        elementwise_loss="loss(x, y) = (x - y)^2",
-                        maxsize=25,
-                        timeout_in_seconds=300,
-                        parsimony=1e-5,
-                        run_id=f"rate_{spec}_{exp_num}",
-                        output_directory=rate_model_dir,
-                    )
-
-                    model_rate.fit(X_rate, Y_rate, variable_names=["T", "H", "B", "M"])
-                    successful = True
-                except Exception as e:
-                    attempts += 1
-                    print(f"SR failed for rate {spec} Exp{exp_num}, attempt {attempts}: {e}")
+                model_rate.fit(X_rate_all, Y_rate_all, variable_names=["T", "H", "B", "M"])
+                successful = True
+            except Exception as e:
+                attempts += 1
+                print(f"Global SR failed for rate {spec}, attempt {attempts}: {e}")
 
 
 def evaluate_rate_equation(equation_str, concentration_data):
@@ -504,12 +512,7 @@ def evaluate_rate_equation(equation_str, concentration_data):
 
     for i in range(concentration_data.shape[0]):
         T, H, B, M = concentration_data[i, :]
-        eq_eval = (
-            equation_str.replace("T", str(T))
-            .replace("H", str(H))
-            .replace("B", str(B))
-            .replace("M", str(M))
-        )
+        eq_eval = (equation_str.replace("T", str(T)).replace("H", str(H)).replace("B", str(B)).replace("M", str(M)))
         try:
             with np.errstate(over="ignore", invalid="ignore"):
                 predictions[i] = eval(eq_eval)
@@ -519,25 +522,58 @@ def evaluate_rate_equation(equation_str, concentration_data):
     return predictions
 
 
+def simulate_concentrations_from_rate(equation_str, observed_concentrations, stoich_coeffs):
+    z0 = observed_concentrations[:, 0]
+    eq_eval = equation_str.replace("exp", "np.exp")
+    time_start = perf_counter()
+
+    def ode_system(t, z):
+        try:
+            rate_val = eval(eq_eval, {"np": np}, {"T": z[0], "H": z[1], "B": z[2], "M": z[3]})
+            if not np.isfinite(rate_val):
+                raise FloatingPointError("Non-finite rate")
+        except Exception:
+            rate_val = 1e99
+
+        return [stoich_coeffs[spec] * rate_val for spec in SPECIES]
+
+    def timeout_event(t, z):
+        return STEP8_MAX_SOLVE_SECONDS - (perf_counter() - time_start)
+
+    timeout_event.terminal = True
+
+    try:
+        solution = solve_ivp(
+            ode_system,
+            T_SPAN,
+            z0,
+            t_eval=T_EVAL,
+            method="RK45",
+            events=timeout_event,
+        )
+        if solution.status == 1 and (perf_counter() - time_start) >= STEP8_MAX_SOLVE_SECONDS:
+            return np.full_like(observed_concentrations, 1e99, dtype=float)
+        if (not solution.success) or solution.y.shape != observed_concentrations.shape:
+            return np.full_like(observed_concentrations, 1e99, dtype=float)
+        return np.clip(solution.y, 0, 1e99)
+    except Exception:
+        return np.full_like(observed_concentrations, 1e99, dtype=float)
+
+
 def optimize_rate_equation(equation_str, concentration_data, derivatives_exp, stoich_coeffs):
     numeric_pattern = r"[-+]?\d+\.?\d*(?:[eE][-+]?\d+)?"
     numeric_matches = re.findall(numeric_pattern, equation_str)
 
-    def system_sse(rate_pred):
-        total_sse = 0.0
-        for spec_name, coeff in stoich_coeffs.items():
-            if spec_name not in derivatives_exp:
-                continue
-            target = derivatives_exp[spec_name]
-            pred = coeff * rate_pred
-            total_sse += np.sum((target - pred) ** 2)
-        return total_sse
+    def system_sse(eq_eval):
+        predicted_concentrations = simulate_concentrations_from_rate(
+            eq_eval, concentration_data, stoich_coeffs
+        )
+        return np.sum((concentration_data - predicted_concentrations) ** 2)
 
     if not numeric_matches:
         try:
             eq_eval = equation_str.replace("exp", "np.exp")
-            predictions = evaluate_rate_equation(eq_eval, concentration_data)
-            return np.array([]), system_sse(predictions), equation_str, np.array([])
+            return np.array([]), system_sse(eq_eval), equation_str, np.array([])
         except Exception as e:
             print(f"WARNING: Failed to evaluate rate equation: {equation_str}")
             print(f"Error: {type(e).__name__}: {e}")
@@ -554,18 +590,16 @@ def optimize_rate_equation(equation_str, concentration_data, derivatives_exp, st
 
         try:
             eq_eval = eq.replace("exp", "np.exp")
-            predictions = evaluate_rate_equation(eq_eval, conc_data)
-            return predictions
+            return system_sse(eq_eval)
         except (OverflowError, FloatingPointError):
-            return np.full(concentration_data.shape[0], 1e99, dtype=float)
+            return 1e99
         except Exception as e:
             print(f"WARNING: Unexpected error evaluating rate equation: {eq}")
             print(f"Error: {type(e).__name__}: {e}")
-            return np.full(concentration_data.shape[0], 1e99, dtype=float)
+            return 1e99
 
     def sse(params):
-        predictions = model(concentration_data, params)
-        return system_sse(predictions)
+        return model(concentration_data, params)
 
     num_params = len(numeric_matches)
     x0 = np.array([float(m) for m in numeric_matches])
@@ -641,7 +675,7 @@ def build_rate_models(experiments, in_silico_data, derivatives_dict):
         if exp_key not in derivatives_dict:
             continue
 
-        X_rate = in_silico_data[exp_key].T
+        concentration_obs = in_silico_data[exp_key]
         derivatives_exp = derivatives_dict[exp_key]
 
         for spec in SPECIES:
@@ -653,7 +687,7 @@ def build_rate_models(experiments, in_silico_data, derivatives_dict):
             models = []
             for idx, eq in enumerate(equations):
                 best_params, eq_sse, param_equation, init_params = optimize_rate_equation(
-                    str(eq), X_rate, derivatives_exp, STOICH_COEFFS
+                    str(eq), concentration_obs, derivatives_exp, STOICH_COEFFS
                 )
                 optimized_equation = param_equation
                 for i, p in enumerate(best_params):
@@ -673,7 +707,7 @@ def build_rate_models(experiments, in_silico_data, derivatives_dict):
 
             eq_strings = [m["equation_optimized"] for m in models]
             _, param_counts = rate_n_param(eq_strings)
-            n_data = len(TIME) * len(derivatives_exp)
+            n_data = concentration_obs.size
             for k, model in enumerate(models):
                 model["num_params"] = int(param_counts[k])
                 model["aic"] = 2 * model["num_params"] + n_data * np.log(
@@ -686,32 +720,75 @@ def build_rate_models(experiments, in_silico_data, derivatives_dict):
     return rate_models
 
 
+def load_rate_models_from_sr(experiments):
+    rate_models = {}
+
+    _ = experiments
+    for spec in SPECIES:
+        csv_path = f"{BASE_DIR}/Global/Rate Models/rate_{spec}_global/hall_of_fame.csv"
+        if not os.path.exists(csv_path):
+            continue
+
+        equations = read_equation_strings(csv_path)
+        eq_strings, param_counts = rate_n_param([str(eq) for eq in equations])
+        eq_strings = eq_strings[:STEP8_TOP_MODELS_PER_SPEC]
+        param_counts = param_counts[:STEP8_TOP_MODELS_PER_SPEC]
+
+        models = []
+        for idx, eq in enumerate(eq_strings):
+            models.append(
+                {
+                    "index": idx,
+                    "equation": str(eq),
+                    "equation_param": str(eq),
+                    "equation_optimized": str(eq),
+                    "initial_params": [],
+                    "parameters": [],
+                    "sse": np.nan,
+                    "num_params": int(param_counts[idx]),
+                    "aic": np.nan,
+                }
+            )
+
+        rate_models[f"global_{spec}"] = models
+
+    return rate_models
+
+
 def compare_rate_models_all_experiments(experiments, in_silico_data, derivatives_dict, rate_models):
-    exp_conc_data = {f"exp_{exp}": in_silico_data[f"exp_{exp}"].T for exp in experiments}
+    exp_conc_data = {f"exp_{exp}": in_silico_data[f"exp_{exp}"] for exp in experiments}
+
+    def total_sse_for_eq(eq_eval):
+        total_sse = 0.0
+        for exp_key, conc_data in exp_conc_data.items():
+            predicted_concentrations = simulate_concentrations_from_rate(
+                eq_eval, conc_data, STOICH_COEFFS
+            )
+            total_sse += np.sum((conc_data - predicted_concentrations) ** 2)
+        return total_sse
 
     candidates = []
     seen_equations = set()
-    for key, models in rate_models.items():
+    for _, models in rate_models.items():
         for model in models:
-            eq = model["equation"]
-            if eq in seen_equations:
+            eq_key = model["equation_optimized"]
+            if eq_key in seen_equations:
                 continue
-            seen_equations.add(eq)
-            candidates.append(eq)
+            seen_equations.add(eq_key)
+            candidates.append(model)
 
     results = []
-    n_points = 0
-    for exp_num in experiments:
-        derivatives_exp = derivatives_dict.get(f"exp_{exp_num}", {})
-        for spec in STOICH_COEFFS:
-            if spec in derivatives_exp:
-                n_points += len(derivatives_exp[spec])
+    n_points = sum(conc_data.size for conc_data in exp_conc_data.values())
 
-    for eq in candidates:
-        best_params, eq_sse, param_equation, init_params = optimize_rate_equation_global(
-            str(eq), exp_conc_data, derivatives_dict, STOICH_COEFFS
-        )
-        num_params = len(best_params) if len(best_params) > 0 else 0
+    for candidate in candidates:
+        eq = str(candidate["equation_optimized"])
+        best_params = np.array([])
+        param_equation = eq
+        init_params = np.array([])
+        eq_eval = eq.replace("exp", "np.exp")
+        eq_sse = total_sse_for_eq(eq_eval)
+
+        num_params = int(candidate.get("num_params", 0))
         aic = 2 * num_params + n_points * np.log(eq_sse / n_points) if eq_sse > 0 else 1e99
 
         optimized_equation = param_equation
@@ -723,8 +800,8 @@ def compare_rate_models_all_experiments(experiments, in_silico_data, derivatives
                 "equation": str(eq),
                 "equation_param": param_equation,
                 "equation_optimized": optimized_equation,
-                "initial_params": init_params,
-                "parameters": best_params,
+                "initial_params": init_params.tolist() if isinstance(init_params, np.ndarray) else init_params,
+                "parameters": best_params.tolist() if isinstance(best_params, np.ndarray) else best_params,
                 "sse": float(eq_sse),
                 "num_params": int(num_params),
                 "aic": float(aic),
@@ -733,6 +810,37 @@ def compare_rate_models_all_experiments(experiments, in_silico_data, derivatives
 
     results.sort(key=lambda x: x["aic"])
     return results
+
+
+def plot_final_best_rate_model(experiments, in_silico_data, best_rate_model):
+    equation = str(best_rate_model["equation_optimized"])
+    colors = ["salmon", "royalblue", "darkviolet", "limegreen"]
+
+    for exp_num in experiments:
+        exp_key = f"exp_{exp_num}"
+        if exp_key not in in_silico_data:
+            continue
+
+        observed = in_silico_data[exp_key]
+        predicted = simulate_concentrations_from_rate(equation, observed, STOICH_COEFFS)
+
+        fig, ax = plt.subplots()
+        ax.set_ylabel("Concentrations $(M)$", fontsize=18)
+        ax.set_xlabel("Time $(h)$", fontsize=18)
+        ax.tick_params(axis="both", which="major", labelsize=18)
+
+        for j, spec in enumerate(SPECIES):
+            ax.plot(TIME, observed[j], "o", markersize=4, label=spec, color=colors[j])
+            ax.plot(TIME, predicted[j], color=colors[j])
+
+        ax.spines["right"].set_visible(False)
+        ax.spines["top"].set_visible(False)
+        ax.grid(alpha=0.5)
+        ax.legend(loc="upper right", fontsize=15)
+
+        file_path = f"{BASE_DIR}/Experiment_{exp_num}_Final_Model_Hydro.png"
+        plt.savefig(file_path, dpi=600, bbox_inches="tight")
+        plt.close(fig)
 
 
 "##############################################################################"
@@ -750,34 +858,37 @@ if __name__ == "__main__":
     run_concentration_sr(EXPERIMENTS_TO_RUN, in_silico_data)
 
     print("STEP 3: Parameter optimization for concentration models")
-    optimized_concentrations, best_model_conc = build_concentration_models(
-        EXPERIMENTS_TO_RUN, in_silico_data
-    )
+    optimized_concentrations, best_model_conc = build_concentration_models(EXPERIMENTS_TO_RUN, in_silico_data)
     save_concentration_models(EXPERIMENTS_TO_RUN, optimized_concentrations)
 
     print("STEP 4: Model comparison per experiment/species (AIC)")
     for exp_num in EXPERIMENTS_TO_RUN:
-        exp_key = f"exp_{exp_num}"
-        for spec in SPECIES:
-            best = best_model_conc.get(exp_key, {}).get(spec)
-            if best:
-                print(
-                    f"  {exp_key} {spec}: AIC={best['aic']:.6f} Eq={best['equation_optimized']}"
-                )
+       exp_key = f"exp_{exp_num}"
+       for spec in SPECIES:
+           best = best_model_conc.get(exp_key, {}).get(spec)
+           if best:
+               print(
+                   f"  {exp_key} {spec}: AIC={best['aic']:.6f} Eq={best['equation_optimized']}"
+               )
 
     print("STEP 5: Numerical derivatives for best concentration models")
     derivatives_dict = compute_derivatives(EXPERIMENTS_TO_RUN, best_model_conc)
     save_derivatives(EXPERIMENTS_TO_RUN, derivatives_dict)
 
-    print("STEP 6: Symbolic regression for rates")
+    print("STEP 6: Symbolic regression for rates (global concatenated data)")
     run_rate_sr(EXPERIMENTS_TO_RUN, in_silico_data, derivatives_dict)
 
-    print("STEP 7: Parameter estimation for rate models (per experiment/species)")
-    rate_models = build_rate_models(EXPERIMENTS_TO_RUN, in_silico_data, derivatives_dict)
+    print("STEP 7: Load SR rate models (global per species)")
+    rate_models = load_rate_models_from_sr(EXPERIMENTS_TO_RUN)
+    #rate_models = build_rate_models(EXPERIMENTS_TO_RUN, in_silico_data, derivatives_dict)
+    print(rate_models)
 
     print("STEP 8: Rate model comparison using all experiments (AIC + stoichiometry)")
     best_rate_models = compare_rate_models_all_experiments(
-        EXPERIMENTS_TO_RUN, in_silico_data, derivatives_dict, rate_models
+        EXPERIMENTS_TO_RUN,
+        in_silico_data,
+        derivatives_dict,
+        rate_models,
     )
 
     output_dir = f"{BASE_DIR}/Global"
@@ -792,5 +903,6 @@ if __name__ == "__main__":
             "Best global rate model: "
             f"AIC={best['aic']:.6f}, SSE={best['sse']:.6f}, Eq={best['equation_optimized']}"
         )
+        plot_final_best_rate_model(EXPERIMENTS_TO_RUN, in_silico_data, best)
 
     print("WORKFLOW COMPLETE")

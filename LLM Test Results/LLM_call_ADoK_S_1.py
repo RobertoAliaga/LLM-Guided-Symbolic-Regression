@@ -1,6 +1,7 @@
 # Import required packages
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig
+from rate_model_aic_from_second_paper import top5_rate_models
 access_token = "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"
 
 # Model selection and trust_remote_code 
@@ -37,8 +38,7 @@ def generate_kinetic_model(info, generation_config):
         3) The current 5 best candidate rate laws found by Symbolic Regression, with their AIC value.
 
     * TASK:
-    - Explain why these kinetic equations could be plausible for the following GLOBAL reaction, considering the current best candidates.
-    - For each proposed equation, give a brief explanation of the proposed kinetic equation.
+    - Explain why these kinetic equations could be plausible for the following global reaction.
 
     * INPUTS:
     1) Global reaction: {info["balanced_reaction"]}.
@@ -74,7 +74,7 @@ def generate_kinetic_model(info, generation_config):
 info = {"balanced_reaction": "C6H5CH3 + H2 ↔ C6H6 + CH4", 
         "products": ["Benzene (B): C6H6", "Methane (M): CH4"],
         "reactants": ["Toluene (T): C6H5CH3", "Hydrogen (H): H2"],
-        "best_candidates": [['-0.07106305*H*T', "AIC: -65.23", "Loss: 0.036861278"], ['T*(0.0187647558216013*B - 0.07587517*H)', "AIC: -63.39", "Loss: 0.035013568"]],
+        "best_candidates": top5_rate_models(experiments=(1,2,3,4,5)),
         "additional_info": "Remember that the kinetic law of each species is related by this equation: r = -dT/dt = -dH/dt = dB/dt = dM/dt. Data is noisy and the reaction is reversible." 
  }
 
