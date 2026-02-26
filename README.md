@@ -6,3 +6,7 @@ This repository is *under construction*. It has 5 main folders:
 3. **LLM Test Results**: Stores code and outputs for evaluating LLM performance. *.py* files contain functions that aim to obtain a certain response from an LLM, and .txt files contain their responses. 
 4. **PBS Files**: scripts to run LLM-related experiments on the HPC of Imperial College London.
 5. **Presentations**: Slides used in project progress and results meetings.
+
+Current iterative code for ADoK-S: ADOK+LLM > ADoK-S > iterative_pipeline_with_opt.py
+
+Current LLM call: LLM Test Results > LLM_call_ADoK_S_1.py
