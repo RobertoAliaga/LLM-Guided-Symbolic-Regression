@@ -22,6 +22,8 @@ np.random.seed(1998)
 PARAM_BOUNDS = (-10, 10)
 STEP8_TOP_MODELS_PER_SPEC = 10
 STEP8_MAX_SOLVE_SECONDS = 5
+ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION = False
+ENABLE_GLOBAL_RATE_PARAMETER_OPTIMIZATION = False
 
 "##############################################################################"
 "###################### CONFIGURATION - SELECT EXPERIMENTS ####################"
@@ -289,7 +291,7 @@ def optimize_sr_equation(equation_str, time_data, concentration_data):
     return best_params, best_sse, param_equation, x0
 
 
-def build_concentration_models(experiments, in_silico_data):
+def build_concentration_models(experiments, in_silico_data, optimize_parameters=True):
     optimized_concentrations = {}
     best_model_conc = {}
 
@@ -304,9 +306,20 @@ def build_concentration_models(experiments, in_silico_data):
 
             models = []
             for idx, eq in enumerate(equations):
-                best_params, eq_sse, param_equation, init_params = optimize_sr_equation(
-                    str(eq), TIME, conc_obs
-                )
+                if optimize_parameters:
+                    best_params, eq_sse, param_equation, init_params = optimize_sr_equation(
+                        str(eq), TIME, conc_obs
+                    )
+                else:
+                    best_params = np.array([])
+                    init_params = np.array([])
+                    param_equation = str(eq)
+                    eq_eval = str(eq).replace("exp", "np.exp")
+                    try:
+                        predictions = np.array([eval(eq_eval.replace("t", str(t_val))) for t_val in TIME])
+                        eq_sse = np.sum((conc_obs - predictions) ** 2)
+                    except Exception:
+                        eq_sse = 1e99
 
                 optimized_equation = param_equation
                 for i, p in enumerate(best_params):
@@ -410,7 +423,7 @@ def compute_derivatives(experiments, best_model_conc):
             derivatives = np.zeros(TIMESTEPS)
             with warnings.catch_warnings():
                 warnings.filterwarnings("ignore", category=RuntimeWarning)
-                der = nd.Derivative(conc_func, step=1e-6)
+                der = nd.Derivative(conc_func, step=1e-6, order = 6)
 
                 for h in range(TIMESTEPS):
                     try:
@@ -755,7 +768,13 @@ def load_rate_models_from_sr(experiments):
     return rate_models
 
 
-def compare_rate_models_all_experiments(experiments, in_silico_data, derivatives_dict, rate_models):
+def compare_rate_models_all_experiments(
+    experiments,
+    in_silico_data,
+    derivatives_dict,
+    rate_models,
+    optimize_parameters=True,
+):
     exp_conc_data = {f"exp_{exp}": in_silico_data[f"exp_{exp}"] for exp in experiments}
 
     def total_sse_for_eq(eq_eval):
@@ -782,13 +801,22 @@ def compare_rate_models_all_experiments(experiments, in_silico_data, derivatives
 
     for candidate in candidates:
         eq = str(candidate["equation_optimized"])
-        best_params = np.array([])
-        param_equation = eq
-        init_params = np.array([])
-        eq_eval = eq.replace("exp", "np.exp")
-        eq_sse = total_sse_for_eq(eq_eval)
+        if optimize_parameters:
+            best_params, eq_sse, param_equation, init_params = optimize_rate_equation_global(
+                eq,
+                exp_conc_data,
+                derivatives_dict,
+                STOICH_COEFFS,
+            )
+            num_params = len(best_params)
+        else:
+            best_params = np.array([])
+            param_equation = eq
+            init_params = np.array([])
+            eq_eval = eq.replace("exp", "np.exp")
+            eq_sse = total_sse_for_eq(eq_eval)
+            num_params = int(candidate.get("num_params", 0))
 
-        num_params = int(candidate.get("num_params", 0))
         aic = 2 * num_params + n_points * np.log(eq_sse / n_points) if eq_sse > 0 else 1e99
 
         optimized_equation = param_equation
@@ -857,8 +885,15 @@ if __name__ == "__main__":
     print("STEP 2: Symbolic regression for concentration profiles")
     run_concentration_sr(EXPERIMENTS_TO_RUN, in_silico_data)
 
-    print("STEP 3: Parameter optimization for concentration models")
-    optimized_concentrations, best_model_conc = build_concentration_models(EXPERIMENTS_TO_RUN, in_silico_data)
+    print(
+        "STEP 3: Concentration-model parameter optimization "
+        f"({'ON' if ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION else 'OFF'})"
+    )
+    optimized_concentrations, best_model_conc = build_concentration_models(
+        EXPERIMENTS_TO_RUN,
+        in_silico_data,
+        optimize_parameters=ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION,
+    )
     save_concentration_models(EXPERIMENTS_TO_RUN, optimized_concentrations)
 
     print("STEP 4: Model comparison per experiment/species (AIC)")
@@ -883,12 +918,16 @@ if __name__ == "__main__":
     #rate_models = build_rate_models(EXPERIMENTS_TO_RUN, in_silico_data, derivatives_dict)
     print(rate_models)
 
-    print("STEP 8: Rate model comparison using all experiments (AIC + stoichiometry)")
+    print(
+        "STEP 8: Global rate-model parameter optimization + comparison "
+        f"({'ON' if ENABLE_GLOBAL_RATE_PARAMETER_OPTIMIZATION else 'OFF'})"
+    )
     best_rate_models = compare_rate_models_all_experiments(
         EXPERIMENTS_TO_RUN,
         in_silico_data,
         derivatives_dict,
         rate_models,
+        optimize_parameters=ENABLE_GLOBAL_RATE_PARAMETER_OPTIMIZATION,
     )
 
     output_dir = f"{BASE_DIR}/Global"

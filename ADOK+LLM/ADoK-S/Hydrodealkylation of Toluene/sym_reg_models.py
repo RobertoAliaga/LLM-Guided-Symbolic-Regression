@@ -43,8 +43,8 @@ initial_conditions = {
     "ic_4": np.array([1, 3, 0, 3]),
     "ic_5": np.array([1, 8, 2, 0.5]),
     
-    "ic_6": np.array([1.94826324, 7.50278396, 1.23241117, 2.50459284]),
-    "ic_7": np.array([2.55993151, 5.65413,    0.34092095, 2.33720479])
+    #"ic_6": np.array([1.94826324, 7.50278396, 1.23241117, 2.50459284]),
+    #"ic_7": np.array([2.55993151, 5.65413,    0.34092095, 2.33720479])
 }
 
 num_exp = len(initial_conditions)
@@ -85,7 +85,7 @@ for i in range(num_exp):
     ax.grid(alpha = 0.5)
     ax.legend(loc='upper right', fontsize = 15)
     
-    file_path = 'Experiment_'+ str(i + 1) +'_Raw_Data_Hydro.png'
+    file_path = 'ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Original/Experiment_'+ str(i + 1) +'_Raw_Data_Hydro.png'
     plt.savefig(file_path, dpi = 600, bbox_inches = "tight")
 
 # plt.show()
@@ -98,39 +98,37 @@ for i in range(num_exp):
 # Running symbolic regression and making csv file with best expressions for
 # The concentration profiles - an expression dependent on time
 # The while loop is to ensure that the algorithm runs until it gets results
-# for i in range(num_exp):
-#     for j in range(num_species):
-#         successful = False
-#         while successful is False:
-#             try:
-#                 if j == 0:
-#                     file_name = str("Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_T_" + str(i + 1) + ".csv")
-#                 if j == 1:
-#                     file_name = str("Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_H_" + str(i + 1) + ".csv")
-#                 if j == 2:
-#                     file_name = str("Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_B_" + str(i + 1) + ".csv")
-#                 if j == 3:
-#                     file_name = str("Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_M_" + str(i + 1) + ".csv")
+for i in range(num_exp):
+    for j in range(num_species):
+        successful = False
+        while successful is False:
+            try:
+                run_id = f"{species[j]}_{i + 1}"
+                output_dir = f"ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Original/Exp{i + 1}/SR/"
 
-#                 X = time.reshape(-1, 1)
-#                 Y = in_silico_data["exp_" + str(i + 1)][j].reshape(-1, 1)
+                X = time.reshape(-1, 1)
+                Y = in_silico_data["exp_" + str(i + 1)][j].reshape(-1, 1)
 
-#                 model = PySRRegressor(
-#                     niterations = 200,
-#                     binary_operators = ["+", "*", "/", "-"],
-#                     unary_operators = ["exp"],
-#                     model_selection = "accuracy",
-#                     loss = "loss(x, y) = (x - y)^2",
-#                     maxsize = 9,
-#                     timeout_in_seconds = 300,
-#                     parsimony = 1e-5,
-#                     equation_file = file_name
-#                 )
+                model = PySRRegressor(
+                    niterations = 200,
+                    binary_operators = ["+", "*", "/", "-"],
+                    unary_operators = ["exp"],
+                    model_selection = "accuracy",
+                    loss = "loss(x, y) = (x - y)^2",
+                    maxsize = 9,
+                    timeout_in_seconds = 300,
+                    parsimony = 1e-5,
+                    run_id = run_id,
+                    output_directory = output_dir,
+                    deterministic=True,
+                    parallelism="serial",
+                    random_state=1998
+                )
 
-#                 model.fit(X, Y, variable_names = ["t"])
-#                 successful = True
-#             except:
-#                 pass
+                model.fit(X, Y, variable_names = ["t"])
+                successful = True
+            except:
+                pass
 
 
 "##############################################################################"
@@ -225,16 +223,16 @@ for i in range(num_exp):
     
     for j in range(num_species):
         if j == 0:
-            file_name = str("ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_T_" + str(i + 1) + ".csv")
+            file_name = f"ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Original/Exp{i + 1}/SR/T_{i + 1}/hall_of_fame.csv"
             name = "T_"
         if j == 1:
-            file_name = str("ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_H_" + str(i + 1) + ".csv")
+            file_name = f"ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Original/Exp{i + 1}/SR/H_{i + 1}/hall_of_fame.csv"
             name = "H_"
         if j == 2:
-            file_name = str("ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_B_" + str(i + 1) + ".csv")
+            file_name = f"ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Original/Exp{i + 1}/SR/B_{i + 1}/hall_of_fame.csv"
             name = "B_"
         if j == 3:
-            file_name = str("ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_M_" + str(i + 1) + ".csv")
+            file_name = f"ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Original/Exp{i + 1}/SR/M_{i + 1}/hall_of_fame.csv"
             name = "M_"
         
         a = read_equations(file_name)
@@ -264,7 +262,7 @@ for i in range(num_exp):
     ax.grid(alpha = 0.5)
     ax.legend(loc='upper right', fontsize = 15)
     
-    file_path = 'Experiment_'+ str(i + 1) +'_Conc_Model_Hydro.png'
+    file_path = 'ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Original/Experiment_'+ str(i + 1) +'_Conc_Model_Hydro.png'
     plt.savefig(file_path, dpi = 600, bbox_inches = "tight")
 
 # plt.show()
@@ -290,7 +288,7 @@ for i in range(num_exp):
         model = best_models[name]
         best_model = equation_lists[name][model]
         derivative = np.zeros(timesteps)
-        der = nd.Derivative(best_model, step = 1e-6)
+        der = nd.Derivative(best_model, step = 1e-6, order = 6)
         
         for h in range(timesteps):
             derivative[h] =  der(time[h])
@@ -318,7 +316,7 @@ for i in range(num_exp):
     ax.grid(alpha = 0.5)
     ax.legend(loc='upper right', fontsize = 15)
     
-    file_path = 'Experiment_'+ str(i + 1) +'_Deri_Data_Hydro.png'
+    file_path = 'ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Original/Experiment_'+ str(i + 1) +'_Deri_Data_Hydro.png'
     plt.savefig(file_path, dpi = 600, bbox_inches = "tight")
 
 # plt.show()
@@ -346,42 +344,48 @@ for i in range(2, num_exp):
 # Running symbolic regression and making csv file with the best symbolic expressions
 # The kinetic rate model - an expression dependent on concentration of observed species
 # The while loop is to ensure that the algorithm runs until it gets results
-# for i in range(num_species):
-#     successful = False
-#     while successful is False:
-#         try:
-#             if i == 0:
-#                 file_name = str("Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_rate_T.csv")
-#                 Y = SR_derivatives_T
-#                 num = 200
-#             if i == 1:
-#                 file_name = str("Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_rate_H.csv")
-#                 Y = SR_derivatives_H
-#                 num = 2000
-#             if i == 2:
-#                 file_name = str("Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_rate_B.csv")
-#                 Y = SR_derivatives_B
-#                 num = 200
-#             if i == 3:
-#                 file_name = str("Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_rate_M.csv")
-#                 Y = SR_derivatives_M
-#                 num = 200
+for i in range(num_species):
+    successful = False
+    while successful is False:
+        try:
+            if i == 0:
+                run_id = "rate_T_global"
+                Y = SR_derivatives_T
+                num = 200
+            if i == 1:
+                run_id = "rate_H_global"
+                Y = SR_derivatives_H
+                num = 200
+            if i == 2:
+                run_id = "rate_B_global"
+                Y = SR_derivatives_B
+                num = 200
+            if i == 3:
+                run_id = "rate_M_global"
+                Y = SR_derivatives_M
+                num = 200
 
-#             model = PySRRegressor(
-#                 niterations = num,
-#                 binary_operators = ["+", "*", "/", "-"],
-#                 model_selection = "accuracy",
-#                 loss = "loss(x, y) = (x - y)^2", 
-#                 maxsize = 25,
-#                 timeout_in_seconds = 300,
-#                 parsimony = 1e-5,
-#                 equation_file = file_name
-#             )
+            output_dir = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Original/Global/Rate Models"
 
-#             model.fit(SR_data[:, 0:3].reshape(-1, 3), Y, variable_names=["T", "H", "B"])
-#             successful = True
-#         except:
-#             pass
+            model = PySRRegressor(
+                niterations = num,
+                binary_operators = ["+", "*", "/", "-"],
+                model_selection = "accuracy",
+                loss = "loss(x, y) = (x - y)^2", 
+                maxsize = 25,
+                timeout_in_seconds = 300,
+                parsimony = 1e-5,
+                run_id = run_id,
+                output_directory = output_dir,
+                deterministic=True,
+                parallelism="serial",
+                random_state=1998
+            )
+
+            model.fit(SR_data, Y, variable_names=["T", "H", "B", "M"])
+            successful = True
+        except:
+            pass
 
 
 "##############################################################################"
@@ -422,22 +426,22 @@ GP_models = {}
 
 for i in range(num_species):
     if i == 0:
-        path = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_rate_T.csv"
+        path = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Original/Global/Rate Models/rate_T_global/hall_of_fame.csv"
         name_models = "T_models"
         name_params = "T_params"
     
     if i == 1:
-        path = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_rate_H.csv"
+        path = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Original/Global/Rate Models/rate_H_global/hall_of_fame.csv"
         name_models = "H_models"
         name_params = "H_params"
     
     if i == 2:
-        path = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_rate_B.csv"
+        path = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Original/Global/Rate Models/rate_B_global/hall_of_fame.csv"
         name_models = "B_models"
         name_params = "B_params"
     
     if i == 3:
-        path = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Second Paper Data/hall_of_fame_rate_M.csv"
+        path = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Original/Global/Rate Models/rate_M_global/hall_of_fame.csv"
         name_models = "M_models"
         name_params = "M_params"
     
@@ -462,6 +466,11 @@ def predicting_rate(equation, z):
     
     return rate_pred
 
+def derivative_to_rate_equation(equation, species_name):
+    if species_name in ["T", "H"]:
+        return f"(-1*({equation}))"
+    return f"({equation})"
+
 def best_rate_model(NLL, param):
     AIC = 2 * np.array(NLL) + 2 * np.array(param)
     index = np.where(AIC == np.min(AIC))
@@ -473,12 +482,12 @@ best_ODEs = {}
 for i in range(num_species):
     if i == 0:
         equations, parameters = GP_models["T_models", "T_params"]
-        rate_est = SR_derivatives_T
+        rate_est = -SR_derivatives_T
         name = "T"
     
     if i == 1:
         equations, parameters = GP_models["H_models", "H_params"]
-        rate_est = SR_derivatives_H
+        rate_est = -SR_derivatives_H
         name = "H"
     
     if i == 2:
@@ -494,7 +503,8 @@ for i in range(num_species):
     nll = []
     
     for equation in equations:
-        rate_pred = predicting_rate(equation, SR_data)
+        equation_rate = derivative_to_rate_equation(equation, name)
+        rate_pred = predicting_rate(equation_rate, SR_data)
         a = NLL_rates(rate_est, rate_pred, timesteps, num_exp)
         nll.append(a)
     
@@ -518,10 +528,11 @@ def rate_model(z0, equations, t, t_eval, event):
         i += 1
     
     def nest(t, z):
-        dTdt = eval(str(equations[0]))
-        dHdt = eval(str(equations[0]))
-        dBdt = (-1) * eval(str(equations[0]))
-        dMdt = (-1) * eval(str(equations[0]))
+        rate_val = eval(str(equations[0]))
+        dTdt = (-1) * rate_val
+        dHdt = (-1) * rate_val
+        dBdt = rate_val
+        dMdt = rate_val
         dzdt = [dTdt, dHdt, dBdt, dMdt]
         return dzdt
     
@@ -582,7 +593,7 @@ for var in ["H", "T", "B", "M"]:
     #all_ODEs = GP_models["H_models", "H_params"][0]
     all_ODEs = GP_models[f"{var}_models", f"{var}_params"][0]
     number_models = len(all_ODEs)
-    all_ODEs = [[x] for x in all_ODEs]
+    all_ODEs = [[derivative_to_rate_equation(x, var)] for x in all_ODEs]
     AIC_values = np.zeros(number_models)
 
     for i in range(number_models):
@@ -608,7 +619,7 @@ for var in ["H", "T", "B", "M"]:
                 neg_log += NLL_kinetics(experiments, y, num_species, timesteps)
         
         # num_parameters = np.sum(np.array(param_ODEs[i]))
-        num_parameters = np.sum(np.array(params[1][i]))
+        num_parameters = GP_models[f"{var}_models", f"{var}_params"][1][i]
         AIC_values[i] = 2 * neg_log + 2 * num_parameters
 
     # Find the best model and plot it
@@ -637,7 +648,7 @@ for var in ["H", "T", "B", "M"]:
         ax.grid(alpha = 0.5)
         ax.legend(loc = 'upper right', fontsize = 15)
         
-        file_path = 'Experiment_'+ str(i + 1) +'_Final_Model_Hydro.png'
+        file_path = 'ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Original/Experiment_'+ str(i + 1) +'_Final_Model_Hydro.png'
         plt.savefig(file_path, dpi = 600, bbox_inches = "tight")
 
     # plt.show()

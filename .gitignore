@@ -13,6 +13,5 @@ __pycache__/
 *.log
 
 # Carpetas de resultados
-ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Exp*/
-ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Global
-ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Experiment_*_Final_Model_Hydro.png
+ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Own*/
+ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Original*/
