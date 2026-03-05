@@ -28,8 +28,8 @@ def top5_rate_models(experiments=(1, 2, 3, 4, 5, 6, 7)):
         "ic_3": np.array([5, 3, 0, 0.5]),
         "ic_4": np.array([1, 3, 0, 3]),
         "ic_5": np.array([1, 8, 2, 0.5]),
-        "ic_6": np.array([1.94826324, 7.50278396, 1.23241117, 2.50459284]),
-        "ic_7": np.array([2.55993151, 5.65413, 0.34092095, 2.33720479]),
+        #"ic_6": np.array([1.94826324, 7.50278396, 1.23241117, 2.50459284]),
+        #"ic_7": np.array([2.55993151, 5.65413, 0.34092095, 2.33720479]),
     }
 
     def kinetic_model(t, z):
@@ -47,8 +47,8 @@ def top5_rate_models(experiments=(1, 2, 3, 4, 5, 6, 7)):
             param_counts.append(int(count))
         return eq_strings, param_counts
 
-    def simulate_from_rate(eq_str, observed_conc):
-        z0 = observed_conc[:, 0]
+    def simulate_from_rate(eq_str, observed_conc, initial_condition):
+        z0 = np.array(initial_condition, dtype=float)
         eq_eval = eq_str.replace("exp", "np.exp")
 
         def ode_system(t, z):
@@ -95,7 +95,8 @@ def top5_rate_models(experiments=(1, 2, 3, 4, 5, 6, 7)):
         sse = 0.0
         for exp_num in experiments:
             obs = in_silico_data[f"exp_{exp_num}"]
-            pred = simulate_from_rate(eq, obs)
+            z0_noiseless = all_initial_conditions[f"ic_{exp_num}"]
+            pred = simulate_from_rate(eq, obs, z0_noiseless)
             sse += float(np.sum((obs - pred) ** 2))
         aic = 2 * num_params + n_points * np.log(sse / n_points) if sse > 0 else 1e99
         results.append(

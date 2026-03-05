@@ -27,28 +27,24 @@ ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION = False
 "###################### CONFIGURATION - SELECT EXPERIMENTS ####################"
 "##############################################################################"
 
-EXPERIMENTS_TO_RUN = [1,2,3,4,5]
+EXPERIMENTS_TO_RUN = [1,2,3]
 BASE_DIR = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Own"
 
 ALL_INITIAL_CONDITIONS = {
+
+    # Original initial conditions for experiments 1-5
     "ic_1": np.array([1, 8, 2, 3]),
     "ic_2": np.array([5, 8, 0, 0.5]),
     "ic_3": np.array([5, 3, 0, 0.5]),
-    "ic_4": np.array([1, 3, 0, 3]),
-    "ic_5": np.array([1, 8, 2, 0.5]),
+    #"ic_4": np.array([1, 3, 0, 3]),
+    #"ic_5": np.array([1, 8, 2, 0.5]),
 
     # Original
     #"ic_6": np.array([1.94826324, 7.50278396, 1.23241117, 2.50459284]),
     #"ic_7": np.array([2.55993151, 5.65413, 0.34092095, 2.33720479]),
 
-    # 200 iterations
-    #"ic_6": np.array([5, 8, 2, 3]),
-    #"ic_7": np.array([5, 4.19153805, 0, 0.66155453]),
-    #"ic_8": np.array([3.14968373, 8, 2, 3]),
+    # Experiment with parameter estimation after rate SR and before final evaluation (variance per species)
 
-    # 1000 iterations
-    #"ic_6": np.array([5, 7.60424806, 2, 3]),
-    #"ic_7": np.array([5, 8, 2, 3])
 }
 
 SPECIES = ["T", "H", "B", "M"]
@@ -214,9 +210,9 @@ def run_concentration_sr(experiments, in_silico_data):
                         parsimony=1e-5,
                         run_id=f"{spec}_{exp_num}",
                         output_directory=output_dir,
-                        deterministic=True,
-                        parallelism="serial",
-                        random_state=1998
+                        #deterministic=True,
+                        #parallelism="serial",
+                        #random_state=1998
                     )
                     model.fit(X, Y, variable_names=["t"])
                     successful = True
@@ -503,9 +499,9 @@ def run_rate_sr(experiments, in_silico_data, derivatives_dict):
                     parsimony=1e-5,
                     run_id=f"rate_{spec}_global",
                     output_directory=rate_model_dir,
-                    deterministic=True,
-                    parallelism="serial",
-                    random_state=1998
+                    #deterministic=True,
+                    #parallelism="serial",
+                    #random_state=1998
                 )
 
                 model_rate.fit(X_rate_all, Y_rate_all, variable_names=["T", "H", "B", "M"])
@@ -574,56 +570,188 @@ def simulate_concentrations_from_rate(
 
 
 
-def optimize_rate_equation_global(equation_str, exp_conc_data, exp_derivatives, stoich_coeffs):
-    numeric_pattern = r"[-+]?\d+\.?\d*(?:[eE][-+]?\d+)?"
-    numeric_matches = re.findall(numeric_pattern, equation_str)
+def optimize_rate_equation_global(equation_str, exp_conc_data, exp_derivatives, stoich_coeffs, experiments, in_silico_data, initial_conditions):
+    """Optimize rate equation parameters globally via ODE integration with multistart.
+    
+    Uses ODE integration to evaluate parameters (like MBDoE_with_parameter_estimation)
+    with 6 multistart iterations and special options for efficient convergence.
+    """
+    parameterized_eq, initial_guess = parameterize_rate_equation(equation_str)
 
-    def total_sse_for_eq(eq_eval):
+    if initial_guess.size == 0:
+        return np.array([]), 0, equation_str, np.array([])
+
+    scale = np.maximum(np.abs(initial_guess), 1.0)
+    lower_bound = initial_guess - 10 * scale
+    upper_bound = initial_guess + 10 * scale
+    bounds = [(lower_bound[i], upper_bound[i]) for i in range(len(initial_guess))]
+
+    def simulate_with_params(params):
+        """Simulate ODE with current rate equation and parameters."""
         total_sse = 0.0
-        for exp_key, conc_data in exp_conc_data.items():
-            rate_pred = evaluate_rate_equation(eq_eval, conc_data)
-            derivatives_exp = exp_derivatives[exp_key]
-            for spec_name, coeff in stoich_coeffs.items():
-                if spec_name not in derivatives_exp:
-                    continue
-                target = derivatives_exp[spec_name]
-                pred = coeff * rate_pred
-                total_sse += np.sum((target - pred) ** 2)
-        return total_sse
+        penalty = 1e8
 
-    if not numeric_matches:
-        eq_eval = equation_str.replace("exp", "np.exp")
-        return np.array([]), total_sse_for_eq(eq_eval), equation_str, np.array([])
+        for exp_num in experiments:
+            exp_key = f"exp_{exp_num}"
+            ic_key = f"ic_{exp_num}"
 
-    param_equation = equation_str
-    for i, match in enumerate(numeric_matches):
-        param_equation = param_equation.replace(match, f"c{i}", 1)
+            if exp_key not in in_silico_data or ic_key not in initial_conditions:
+                continue
 
-    def sse(params):
-        eq = param_equation
-        for i, p in enumerate(params):
-            eq = eq.replace(f"c{i}", str(p))
-        eq_eval = eq.replace("exp", "np.exp")
-        return total_sse_for_eq(eq_eval)
+            observed = in_silico_data[exp_key]
+            ic = initial_conditions[ic_key]
 
-    num_params = len(numeric_matches)
-    x0 = np.array([float(m) for m in numeric_matches])
-    bounds = [PARAM_BOUNDS for _ in range(num_params)]
+            # Build rate function
+            rate_code = parameterized_eq.replace("T", "z[0]").replace("H", "z[1]").replace("B", "z[2]").replace("M", "z[3]").replace("exp", "np.exp")
 
-    best_params = x0
-    best_sse = sse(x0)
+            def nest(t, z):
+                try:
+                    p = np.asarray(params, dtype=float)
+                    rate_val = eval(rate_code, {"np": np}, {"z": z, "p": p})
+                    if not np.isfinite(rate_val) or abs(rate_val) > 1e6:
+                        return np.full(4, 1e99)
+                    dTdt = (-1) * rate_val
+                    dHdt = (-1) * rate_val
+                    dBdt = rate_val
+                    dMdt = rate_val
+                    return [dTdt, dHdt, dBdt, dMdt]
+                except Exception:
+                    return np.full(4, 1e99)
 
-    for _ in range(10):
-        res = minimize(sse, x0, method="L-BFGS-B", bounds=bounds)
-        if res.fun < best_sse:
-            best_sse = res.fun
-            best_params = res.x
-        x0 = np.random.uniform(0.1, 10, num_params)
+            try:
+                sol = solve_ivp(nest, [0, 10], ic, t_eval=TIME, method="RK45", rtol=1e-3, atol=1e-6)
+                if not sol.success:
+                    return penalty
+                predicted = sol.y
+                if not np.all(np.isfinite(predicted)):
+                    return penalty
+                total_sse += np.sum((observed - predicted) ** 2)
+            except Exception:
+                return penalty
 
-    return best_params, best_sse, param_equation, x0
+        return total_sse if np.isfinite(total_sse) else penalty
+
+    best_params = initial_guess.copy()
+    best_sse = simulate_with_params(best_params)
+
+    # Multistart with 6 iterations for special balance: efficiency + robustness
+    for i in range(6):
+        if i == 0:
+            # First iteration: use original values
+            x0 = initial_guess.copy()
+        else:
+            # Subsequent iterations: random within bounds
+            x0 = np.random.uniform(lower_bound, upper_bound)
+        
+        try:
+            res = minimize(
+                simulate_with_params, 
+                x0, 
+                method="L-BFGS-B", 
+                bounds=bounds,
+                options={"maxiter": 50, "ftol": 1e-8}
+            )
+            if np.isfinite(res.fun) and res.fun < best_sse:
+                best_sse = res.fun
+                best_params = res.x.copy()
+        except Exception:
+            pass
+
+    return best_params, best_sse, parameterized_eq, initial_guess
 
 
-def build_rate_models(experiments, in_silico_data, derivatives_dict, optimize_parameters=True):
+def parameterize_rate_equation(equation):
+    """Replace numeric literals in rate equation with p[0], p[1], etc."""
+    numeric_pattern = re.compile(r"([-+]?\d+\.?\d*(?:[eE][-+]?\d+)?)")
+    initial_guess = []
+
+    def replace_numeric(match):
+        idx = len(initial_guess)
+        initial_guess.append(float(match.group(1)))
+        return f"p[{idx}]"
+
+    parameterized = numeric_pattern.sub(replace_numeric, equation)
+    return parameterized, np.array(initial_guess, dtype=float)
+
+
+def refine_rate_model_parameters(rate_equation, experiments, in_silico_data, initial_conditions, stoich_coeffs):
+    """Refine rate model parameters by integrating ODE and comparing vs observed concentrations."""
+    parameterized_eq, initial_guess = parameterize_rate_equation(rate_equation)
+
+    if initial_guess.size == 0:
+        return rate_equation, np.array([])
+
+    lower_bound = initial_guess * 0.1
+    upper_bound = initial_guess * 10
+    bounds = [(lower_bound[i], upper_bound[i]) for i in range(len(initial_guess))]
+
+    def simulate_with_params(params):
+        """Simulate ODE with current rate equation and parameters."""
+        total_sse = 0.0
+        penalty = 1e8
+
+        for exp_num in experiments:
+            exp_key = f"exp_{exp_num}"
+            ic_key = f"ic_{exp_num}"
+
+            if exp_key not in in_silico_data or ic_key not in initial_conditions:
+                continue
+
+            observed = in_silico_data[exp_key]
+            ic = initial_conditions[ic_key]
+
+            # Build rate function
+            rate_code = parameterized_eq.replace("T", "z[0]").replace("H", "z[1]").replace("B", "z[2]").replace("M", "z[3]").replace("exp", "np.exp")
+
+            def nest(t, z):
+                try:
+                    p = np.asarray(params, dtype=float)
+                    rate_val = eval(rate_code, {"np": np}, {"z": z, "p": p})
+                    if not np.isfinite(rate_val) or abs(rate_val) > 1e6:
+                        return np.full(4, 1e99)
+                    dTdt = (-1) * rate_val
+                    dHdt = (-1) * rate_val
+                    dBdt = rate_val
+                    dMdt = rate_val
+                    return [dTdt, dHdt, dBdt, dMdt]
+                except Exception:
+                    return np.full(4, 1e99)
+
+            try:
+                sol = solve_ivp(nest, [0, 10], ic, t_eval=TIME, method="RK45", rtol=1e-3, atol=1e-6)
+                if not sol.success:
+                    return penalty
+                predicted = sol.y
+                if not np.all(np.isfinite(predicted)):
+                    return penalty
+                total_sse += np.sum((observed - predicted) ** 2)
+            except Exception:
+                return penalty
+
+        return total_sse if np.isfinite(total_sse) else penalty
+
+    best_params = initial_guess.copy()
+    best_sse = simulate_with_params(best_params)
+
+    for i in range(5):
+        x0 = initial_guess.copy() if i == 0 else np.random.uniform(lower_bound, upper_bound)
+        try:
+            res = minimize(simulate_with_params, x0, method="L-BFGS-B", bounds=bounds, options={"maxiter": 30})
+            if np.isfinite(res.fun) and res.fun < best_sse:
+                best_sse = float(res.fun)
+                best_params = res.x.copy()
+        except Exception:
+            pass
+
+    # Build refined equation
+    refined_eq = parameterized_eq
+    for i, p in enumerate(best_params):
+        refined_eq = refined_eq.replace(f"p[{i}]", str(p))
+
+    return refined_eq, best_params
+
+
+def build_rate_models(experiments, in_silico_data, derivatives_dict, optimize_parameters=True, initial_conditions=None):
     """Load SR equations and optionally optimize parameters globally.
     
     Args:
@@ -632,6 +760,7 @@ def build_rate_models(experiments, in_silico_data, derivatives_dict, optimize_pa
         derivatives_dict: Dictionary of derivatives
         optimize_parameters: If True, load global SR equations and optimize parameters globally across all experiments.
                            If False, load pre-computed global equations without optimization.
+        initial_conditions: Dictionary of initial conditions (required if optimize_parameters=True)
     """
     rate_models = {}
     
@@ -656,7 +785,7 @@ def build_rate_models(experiments, in_silico_data, derivatives_dict, optimize_pa
         # Optimize each unique equation globally
         for eq_idx, (rate_equation, spec) in enumerate(equation_candidates.items()):
             best_params, eq_sse, param_equation, init_params = optimize_rate_equation_global(
-                rate_equation, exp_conc_data, derivatives_dict, STOICH_COEFFS
+                rate_equation, exp_conc_data, derivatives_dict, STOICH_COEFFS, experiments, in_silico_data, initial_conditions
             )
             
             optimized_equation = param_equation
@@ -708,6 +837,34 @@ def build_rate_models(experiments, in_silico_data, derivatives_dict, optimize_pa
 
 
 
+def NLL_kinetics(experiments, predictions, number_species, number_datapoints):
+    """
+    Calculate NLL with variance per species (more appropriate for chemical systems).
+    Each species is normalized by its own variance, preventing high-concentration 
+    species from dominating the fit.
+    """
+    output = np.zeros(number_species)
+    mse = np.zeros(number_species)
+    variance = np.zeros(number_species)
+    
+    # Calculate variance per species
+    for i in range(number_species):
+        mse[i] = np.sum((experiments[i] - predictions[i]) ** 2)
+        variance[i] = mse[i] / number_datapoints
+    
+    # Calculate NLL per species
+    for i in range(number_species):
+        if variance[i] > 0:
+            likelihood = ((experiments[i] - predictions[i]) ** 2) / (2 * variance[i]) \
+                - np.log(1 / np.sqrt(2 * np.pi * variance[i]))
+            output[i] = np.sum(likelihood)
+        else:
+            # If variance is zero (perfect fit), assign small penalty
+            output[i] = 0
+    
+    return np.sum(output)
+
+
 def compare_rate_models_all_experiments(
     experiments,
     in_silico_data,
@@ -730,9 +887,10 @@ def compare_rate_models_all_experiments(
     
     print(f"    Total unique candidates: {len(candidates)}")
 
-    def calculate_sse_for_equation(equation_str):
-        """Calculate concentration SSE of integrated ODE across all experiments."""
-        total_sse = 0.0
+    def calculate_nll_for_equation(equation_str):
+        """Calculate NLL with variance per species across all experiments."""
+        total_nll = 0.0
+        num_species = len(SPECIES)
         
         for exp_key, observed_conc in exp_conc_data.items():
             noiseless_conc = no_noise_data.get(exp_key)
@@ -747,27 +905,32 @@ def compare_rate_models_all_experiments(
                 STOICH_COEFFS,
                 initial_condition=z0,
             )
-            total_sse += np.sum((observed_conc - pred_conc) ** 2)
+            
+            # Calculate NLL for this experiment (variance per species)
+            number_datapoints = observed_conc.shape[1]  # timesteps
+            nll_exp = NLL_kinetics(observed_conc, pred_conc, num_species, number_datapoints)
+            total_nll += nll_exp
         
-        return total_sse
+        return total_nll
 
     results = []
-    n_points = sum(conc_data.size for conc_data in exp_conc_data.values())
 
     for candidate in candidates:
         # Use pre-optimized parameters from step 7
         best_params = np.array(candidate.get("parameters", []))
-        eq_sse = candidate.get("sse", None)
         num_params = candidate.get("num_params", 0)
         param_equation = candidate.get("equation_param", candidate["equation_optimized"])
         optimized_equation = candidate["equation_optimized"]
         init_params = candidate.get("initial_params", [])
 
-        # If SSE is missing or NaN, calculate it
-        if eq_sse is None or (isinstance(eq_sse, float) and np.isnan(eq_sse)):
-            eq_sse = calculate_sse_for_equation(optimized_equation)
+        # Calculate NLL with variance per species
+        try:
+            nll = calculate_nll_for_equation(optimized_equation)
+        except Exception:
+            nll = 1e99
 
-        aic = 2 * num_params + n_points * np.log(eq_sse / n_points) if eq_sse > 0 else 1e99
+        # AIC calculation: AIC = 2*NLL + 2*k (standard form)
+        aic = 2 * nll + 2 * num_params
 
         results.append(
             {
@@ -777,7 +940,7 @@ def compare_rate_models_all_experiments(
                 "equation_optimized": optimized_equation,
                 "initial_params": init_params,
                 "parameters": best_params.tolist() if isinstance(best_params, np.ndarray) else best_params,
-                "sse": float(eq_sse),
+                "nll": float(nll),
                 "num_params": int(num_params),
                 "aic": float(aic),
             }
@@ -787,7 +950,7 @@ def compare_rate_models_all_experiments(
     return results
 
 
-def plot_final_best_rate_model(experiments, in_silico_data, best_rate_model):
+def plot_final_best_rate_model(experiments, in_silico_data, no_noise_data, best_rate_model):
     equation = str(best_rate_model["equation_optimized"])
     colors = ["salmon", "royalblue", "darkviolet", "limegreen"]
 
@@ -797,7 +960,12 @@ def plot_final_best_rate_model(experiments, in_silico_data, best_rate_model):
             continue
 
         observed = in_silico_data[exp_key]
-        predicted = simulate_concentrations_from_rate(equation, observed, STOICH_COEFFS)
+        noiseless_conc = no_noise_data.get(exp_key)
+        if noiseless_conc is not None:
+            z0 = noiseless_conc[:, 0]
+        else:
+            z0 = observed[:, 0]
+        predicted = simulate_concentrations_from_rate(equation, observed, STOICH_COEFFS, initial_condition=z0)
 
         fig, ax = plt.subplots()
         ax.set_ylabel("Concentrations $(M)$", fontsize=18)
@@ -860,11 +1028,11 @@ if __name__ == "__main__":
     print("STEP 6: Symbolic regression for rates (global concatenated data)")
     run_rate_sr(EXPERIMENTS_TO_RUN, in_silico_data, derivatives_dict)
 
-    print("STEP 7: Load SR rate models (global per species)")
-    rate_models = build_rate_models(EXPERIMENTS_TO_RUN, in_silico_data, derivatives_dict, optimize_parameters=False)
+    print("STEP 7: Load SR rate models (global per species) with parameter optimization")
+    rate_models = build_rate_models(EXPERIMENTS_TO_RUN, in_silico_data, derivatives_dict, optimize_parameters=True, initial_conditions=initial_conditions)
 
     print(
-        "STEP 8: AIC calculation and model ranking via ODE integration (noiseless initial conditions)"
+        "STEP 8: AIC calculation and model ranking via ODE integration (variance per species)"
     )
     best_rate_models = compare_rate_models_all_experiments(
         EXPERIMENTS_TO_RUN,
@@ -884,8 +1052,8 @@ if __name__ == "__main__":
         best = best_rate_models[0]
         print(
             "Best global rate model: "
-            f"AIC={best['aic']:.6f}, SSE={best['sse']:.6f}, Eq={best['equation_optimized']}"
+            f"AIC={best['aic']:.6f}, NLL={best['nll']:.6f}, Eq={best['equation_optimized']}"
         )
-        plot_final_best_rate_model(EXPERIMENTS_TO_RUN, in_silico_data, best)
+        plot_final_best_rate_model(EXPERIMENTS_TO_RUN, in_silico_data, no_noise_data, best)
 
     print("WORKFLOW COMPLETE")
