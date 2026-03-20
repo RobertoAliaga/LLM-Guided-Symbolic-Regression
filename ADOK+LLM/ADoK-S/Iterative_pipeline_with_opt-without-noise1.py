@@ -21,14 +21,30 @@ import numdifftools as nd
 np.random.seed(1998)
 PARAM_BOUNDS = (-10, 10)
 STEP8_MAX_SOLVE_SECONDS = 5
+STEP7_MAX_SOLVE_SECONDS = 1.0
+STEP7_COARSE_MAX_SOLVE_SECONDS = 0.35
+STEP7_COARSE_TIME_STRIDE = 3
+STEP7_PRESCREEN_FACTOR = 3
 ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION = False
 
 "##############################################################################"
 "###################### CONFIGURATION - SELECT EXPERIMENTS ####################"
 "##############################################################################"
 
-EXPERIMENTS_TO_RUN = [1,2,3]
+EXPERIMENTS_TO_RUN = [1,2,3,4,5,6]
 BASE_DIR = "ADOK+LLM/ADoK-S/Hydrodealkylation of Toluene/Own"
+
+# If enabled, STEP 8 computes AIC only on this hold-out validation set.
+# These ICs are intentionally different from training ICs in ALL_INITIAL_CONDITIONS.
+USE_HOLDOUT_VALIDATION_FOR_AIC = True
+AIC_VALIDATION_EXPERIMENTS = [1,2]
+AIC_VALIDATION_INITIAL_CONDITIONS = {
+    "val_ic_1": np.array([1, 3, 0, 3]),
+    "val_ic_2": np.array([1, 8, 2, 0.5]),
+}
+INCLUDE_GROUND_TRUTH_MODEL_IN_AIC = True
+GROUND_TRUTH_RATE_EQUATION = "(2 * H * T) / (1 + 9 * B + 5 * T)"
+GROUND_TRUTH_NUM_PARAMS = 3
 
 ALL_INITIAL_CONDITIONS = {
 
@@ -44,7 +60,10 @@ ALL_INITIAL_CONDITIONS = {
     #"ic_7": np.array([2.55993151, 5.65413, 0.34092095, 2.33720479]),
 
     # Experiment with parameter estimation after rate SR and before final evaluation (variance per species)
-
+    # Noise 0.1
+    "ic_4": np.array([5, 8, 2, 3]),
+    "ic_5": np.array([5, 3.29601385, 0, 0.65706973]),
+    "ic_6": np.array([1.45434125, 7.11287518, 0.87261436, 1.74205586]),
 }
 
 SPECIES = ["T", "H", "B", "M"]
@@ -151,10 +170,30 @@ def rate_n_param(equations):
 
 
 def derivative_to_rate_equation(equation_str, species_name):
+    """Convert derivative equation to rate equation, handling stoichiometric coefficients.
+    
+    Simplifies the expression to avoid /-1 divisions (converts to proper negation).
+    """
+    from sympy import sympify, simplify
+    
     coeff = STOICH_COEFFS[species_name]
+    
     if coeff == 1:
-        return f"({equation_str})"
-    return f"(({equation_str})/{coeff})"
+        rate_expr = equation_str
+    elif coeff == -1:
+        # Instead of dividing by -1, negate the expression properly
+        rate_expr = f"-({equation_str})"
+    else:
+        # For other coefficients, divide normally
+        rate_expr = f"({equation_str})/{coeff}"
+    
+    # Simplify the expression to remove redundant operations
+    try:
+        simplified = simplify(sympify(rate_expr))
+        return str(simplified)
+    except Exception:
+        # If simplification fails, return the original expression
+        return f"({rate_expr})"
 
 
 "##############################################################################"
@@ -570,26 +609,147 @@ def simulate_concentrations_from_rate(
 
 
 
+
+
+
+def SR_model_global(
+    z0,
+    equation_code,
+    t_span,
+    t_eval_d,
+    params=None,
+    timeout_seconds=STEP7_MAX_SOLVE_SECONDS,
+):
+    """Simulate ODE with SR model - similar to Parameter_estimation.py SR_model.
+    
+    Args:
+        z0: Initial condition
+        equation_code: Compiled equation code
+        t_span: Time span [t_start, t_end]
+        t_eval_d: Time points to evaluate
+        params: Parameters as array
+        timeout_seconds: Per-ODE wall-clock timeout in seconds
+    """
+    if params is None:
+        params = np.array([])
+    else:
+        params = np.asarray(params, dtype=float)
+
+    time_start = perf_counter()
+
+    def timeout_event(t, z):
+        return timeout_seconds - (perf_counter() - time_start)
+
+    timeout_event.terminal = True
+    timeout_event.direction = -1
+
+    def nest(t, z):
+        p = params
+        if not np.all(np.isfinite(z)) or np.max(np.abs(z)) > 1e6:
+            raise FloatingPointError("State exploded")
+        rate = eval(equation_code, {"np": np}, {"z": z, "p": p})
+        if not np.isfinite(rate) or abs(rate) > 1e6:
+            raise FloatingPointError("Rate exploded")
+        dTdt = (-1) * rate
+        dHdt = (-1) * rate
+        dBdt = rate
+        dMdt = rate
+        dzdt = [dTdt, dHdt, dBdt, dMdt]
+        return dzdt
+
+    sol = solve_ivp(
+        nest,
+        t_span,
+        z0,
+        method="RK45",
+        t_eval=t_eval_d,
+        events=timeout_event,
+        rtol=1e-3,
+        atol=1e-6,
+    )
+    if sol.status == 1 and (perf_counter() - time_start) >= timeout_seconds:
+        raise TimeoutError("Step 7 ODE solve timed out")
+    if not sol.success:
+        raise RuntimeError(f"ODE integration failed: {sol.message if hasattr(sol, 'message') else 'unknown error'}")
+    return sol.y
+
+
 def optimize_rate_equation_global(equation_str, exp_conc_data, exp_derivatives, stoich_coeffs, experiments, in_silico_data, initial_conditions):
     """Optimize rate equation parameters globally via ODE integration with multistart.
     
-    Uses ODE integration to evaluate parameters (like MBDoE_with_parameter_estimation)
-    with 6 multistart iterations and special options for efficient convergence.
+    Uses ODE integration (like Parameter_estimation.py) with adaptive multistart iterations.
+    The equation is compiled once and reused for efficiency.
+    
+    Adaptive strategy based on number of parameters:
+    - 1-3 params: 5 multistart iterations, maxiter=40
+    - 4 params: 3 multistart iterations, maxiter=25
+    - 5+ params: SKIP optimization (too expensive, use initial params)
+
+    Extra acceleration safeguards:
+    - Coarse pre-screening on sparse time grid before full multistart
+    - Per-solve timeout protection to avoid hanging on pathological starts
+    - maxfun cap for each L-BFGS-B run
     """
     parameterized_eq, initial_guess = parameterize_rate_equation(equation_str)
 
     if initial_guess.size == 0:
         return np.array([]), 0, equation_str, np.array([])
 
+    num_params = len(initial_guess)
+    
+    # Adaptive optimization settings based on parameter count
+    if num_params >= 5:
+        print(f"      WARNING: Model has {num_params} parameters (≥5). Skipping optimization (too expensive).")
+        print(f"      Using initial parameters without optimization.")
+        # Return with initial parameters, no optimization
+        return initial_guess, 0, parameterized_eq, initial_guess
+    elif num_params == 4:
+        multistart_iterations = 3
+        maxiter = 25
+        strategy = "REDUCED (4 params)"
+    else:  # 1-3 params
+        multistart_iterations = 5
+        maxiter = 40
+        strategy = "FULL (≤3 params)"
+
+    maxfun = max(24, 10 * (num_params + 1))
+    
+    print(f"      Optimizing model with {num_params} parameters | Strategy: {strategy}")
+    print(f"      Settings: multistart={multistart_iterations}, maxiter={maxiter}, maxfun={maxfun}")
+    print(f"      Initial params: {initial_guess}")
+
+    # Prepare equation for evaluation: replace species with z indices
+    equation_for_eval = (
+        str(parameterized_eq)
+        .replace("T", "z[0]")
+        .replace("H", "z[1]")
+        .replace("B", "z[2]")
+        .replace("M", "z[3]")
+        .replace("exp", "np.exp")
+    )
+    # Compile equation ONCE for efficiency
+    equation_code = compile(equation_for_eval, "<parameterized_rate_model>", "eval")
+
     scale = np.maximum(np.abs(initial_guess), 1.0)
     lower_bound = initial_guess - 10 * scale
     upper_bound = initial_guess + 10 * scale
     bounds = [(lower_bound[i], upper_bound[i]) for i in range(len(initial_guess))]
 
-    def simulate_with_params(params):
-        """Simulate ODE with current rate equation and parameters."""
+    coarse_indices = np.arange(0, len(TIME), STEP7_COARSE_TIME_STRIDE)
+    if coarse_indices[-1] != len(TIME) - 1:
+        coarse_indices = np.append(coarse_indices, len(TIME) - 1)
+    coarse_time = TIME[coarse_indices]
+    
+    # Define SSE function that uses compiled equation code
+    def simulate_with_params(params, t_eval_points=TIME, obs_indices=None, solve_timeout=STEP7_MAX_SOLVE_SECONDS):
+        """Simulate ODE and compute SSE - uses pre-compiled equation code."""
+        params_arr = np.asarray(params, dtype=float)
+        penalty = 1e8 + 1e3 * float(np.sum(params_arr**2))
+
+        if not np.all(np.isfinite(params_arr)):
+            return penalty
+
         total_sse = 0.0
-        penalty = 1e8
 
         for exp_num in experiments:
             exp_key = f"exp_{exp_num}"
@@ -600,62 +760,102 @@ def optimize_rate_equation_global(equation_str, exp_conc_data, exp_derivatives, 
 
             observed = in_silico_data[exp_key]
             ic = initial_conditions[ic_key]
-
-            # Build rate function
-            rate_code = parameterized_eq.replace("T", "z[0]").replace("H", "z[1]").replace("B", "z[2]").replace("M", "z[3]").replace("exp", "np.exp")
-
-            def nest(t, z):
-                try:
-                    p = np.asarray(params, dtype=float)
-                    rate_val = eval(rate_code, {"np": np}, {"z": z, "p": p})
-                    if not np.isfinite(rate_val) or abs(rate_val) > 1e6:
-                        return np.full(4, 1e99)
-                    dTdt = (-1) * rate_val
-                    dHdt = (-1) * rate_val
-                    dBdt = rate_val
-                    dMdt = rate_val
-                    return [dTdt, dHdt, dBdt, dMdt]
-                except Exception:
-                    return np.full(4, 1e99)
+            observed_eval = observed if obs_indices is None else observed[:, obs_indices]
 
             try:
-                sol = solve_ivp(nest, [0, 10], ic, t_eval=TIME, method="RK45", rtol=1e-3, atol=1e-6)
-                if not sol.success:
-                    return penalty
-                predicted = sol.y
-                if not np.all(np.isfinite(predicted)):
-                    return penalty
-                total_sse += np.sum((observed - predicted) ** 2)
+                predicted = SR_model_global(
+                    ic,
+                    equation_code,
+                    [0, 10],
+                    t_eval_points,
+                    params_arr,
+                    timeout_seconds=solve_timeout,
+                )
             except Exception:
                 return penalty
 
-        return total_sse if np.isfinite(total_sse) else penalty
+            if predicted.shape != observed_eval.shape or not np.all(np.isfinite(predicted)):
+                return penalty
+
+            total_sse += np.sum((observed_eval - predicted) ** 2)
+
+            if not np.isfinite(total_sse) or total_sse > penalty:
+                return penalty
+
+        if not np.isfinite(total_sse):
+            return penalty
+        return total_sse
 
     best_params = initial_guess.copy()
     best_sse = simulate_with_params(best_params)
+    baseline_sse = float(best_sse)
 
-    # Multistart with 6 iterations for special balance: efficiency + robustness
-    for i in range(6):
-        if i == 0:
-            # First iteration: use original values
-            x0 = initial_guess.copy()
-        else:
-            # Subsequent iterations: random within bounds
-            x0 = np.random.uniform(lower_bound, upper_bound)
-        
+    print(f"      Baseline SSE (initial params): {baseline_sse:.6e}")
+
+    # Build a larger random pool, then keep only the best starts using a coarse objective.
+    prescreen_candidates = [initial_guess.copy()]
+    extra_candidates = max(multistart_iterations * STEP7_PRESCREEN_FACTOR - 1, 0)
+    for _ in range(extra_candidates):
+        prescreen_candidates.append(np.random.uniform(lower_bound, upper_bound))
+
+    prescreen_scores = []
+    for candidate in prescreen_candidates:
+        score = simulate_with_params(
+            candidate,
+            t_eval_points=coarse_time,
+            obs_indices=coarse_indices,
+            solve_timeout=STEP7_COARSE_MAX_SOLVE_SECONDS,
+        )
+        prescreen_scores.append((float(score), candidate))
+
+    prescreen_scores.sort(key=lambda item: item[0])
+    selected_starts = [item[1] for item in prescreen_scores[:multistart_iterations]]
+
+    best_coarse = prescreen_scores[0][0] if prescreen_scores else np.nan
+    print(
+        f"      Prescreen: {len(prescreen_candidates)} starts evaluated on coarse grid "
+        f"(best coarse SSE={best_coarse:.6e})"
+    )
+
+    # Adaptive multistart optimization
+    for i, x0 in enumerate(selected_starts):
+        x0_arr = np.asarray(x0, dtype=float)
+        start_sse = simulate_with_params(x0_arr)
+
+        if not np.isfinite(start_sse) or start_sse >= 1e8:
+            print(f"        Start {i+1}/{multistart_iterations}: skipped (penalized in full objective)")
+            continue
+
         try:
             res = minimize(
                 simulate_with_params, 
-                x0, 
+                x0_arr, 
                 method="L-BFGS-B", 
                 bounds=bounds,
-                options={"maxiter": 50, "ftol": 1e-8}
+                options={
+                    "maxiter": maxiter,
+                    "maxfun": maxfun,
+                    "ftol": 1e-6,
+                    "gtol": 1e-5,
+                    "eps": 1e-4,
+                    "maxls": 20,
+                }
             )
             if np.isfinite(res.fun) and res.fun < best_sse:
                 best_sse = res.fun
                 best_params = res.x.copy()
+                print(f"        Start {i+1}/{multistart_iterations}: SSE improved to {res.fun:.6e}")
+            else:
+                print(f"        Start {i+1}/{multistart_iterations}: no improvement (SSE={res.fun:.6e})")
         except Exception:
-            pass
+            print(f"        Start {i+1}/{multistart_iterations}: optimizer failed")
+
+    # Final report
+    if best_sse < baseline_sse:
+        improvement = baseline_sse - best_sse
+        print(f"      ✓ Optimization successful | Final SSE: {best_sse:.6e} | Improvement: {improvement:.6e}")
+    else:
+        print(f"      ⚠ No improvement found | Keeping initial parameters | SSE: {best_sse:.6e}")
 
     return best_params, best_sse, parameterized_eq, initial_guess
 
@@ -718,7 +918,7 @@ def refine_rate_model_parameters(rate_equation, experiments, in_silico_data, ini
                     return np.full(4, 1e99)
 
             try:
-                sol = solve_ivp(nest, [0, 10], ic, t_eval=TIME, method="RK45", rtol=1e-3, atol=1e-6)
+                sol = solve_ivp(nest, [0, 10], ic, t_eval=TIME, method="RK45", rtol=1e-3, atol=1e-4)
                 if not sol.success:
                     return penalty
                 predicted = sol.y
@@ -783,14 +983,41 @@ def build_rate_models(experiments, in_silico_data, derivatives_dict, optimize_pa
                     equation_candidates[rate_equation] = spec
         
         # Optimize each unique equation globally
+        total_candidates = len(equation_candidates)
+        print(f"    Total equation candidates to optimize: {total_candidates}")
+        
+        # Pre-analyze parameter counts to inform user about optimization strategy
+        from collections import Counter
+        param_counts = []
+        for rate_eq in equation_candidates.keys():
+            _, init_guess = parameterize_rate_equation(rate_eq)
+            param_counts.append(len(init_guess))
+        
+        count_distribution = Counter(param_counts)
+        print(f"    Parameter distribution:")
+        for n_params in sorted(count_distribution.keys()):
+            count = count_distribution[n_params]
+            if n_params >= 5:
+                strategy_note = " [WILL SKIP - too expensive]"
+            elif n_params == 4:
+                strategy_note = " [REDUCED optimization]"
+            else:
+                strategy_note = " [FULL optimization]"
+            print(f"      {n_params} parameters: {count} model(s){strategy_note}")
+        print()
+        
         for eq_idx, (rate_equation, spec) in enumerate(equation_candidates.items()):
+            print(f"    [{eq_idx+1}/{total_candidates}] Starting optimization for species '{spec}'")
+            print(f"      Equation: {rate_equation}")
+            
             best_params, eq_sse, param_equation, init_params = optimize_rate_equation_global(
                 rate_equation, exp_conc_data, derivatives_dict, STOICH_COEFFS, experiments, in_silico_data, initial_conditions
             )
             
+            # Build optimized equation by replacing p[i] with parameter values
             optimized_equation = param_equation
             for i, p in enumerate(best_params):
-                optimized_equation = optimized_equation.replace(f"c{i}", str(p))
+                optimized_equation = optimized_equation.replace(f"p[{i}]", str(p))
             
             num_params = len(best_params)
             
@@ -804,6 +1031,7 @@ def build_rate_models(experiments, in_silico_data, derivatives_dict, optimize_pa
                 "sse": float(eq_sse),
                 "num_params": int(num_params),
             }]
+            print(f"      ✓ Model stored with final SSE: {eq_sse:.6e}\n")
     else:
         # Load pre-computed global equations without optimization
         for spec in SPECIES:
@@ -871,6 +1099,9 @@ def compare_rate_models_all_experiments(
     no_noise_data,
     derivatives_dict,
     rate_models,
+    include_ground_truth_model=False,
+    ground_truth_rate_equation=None,
+    ground_truth_num_params=3,
 ):
     exp_conc_data = {f"exp_{exp}": in_silico_data[f"exp_{exp}"] for exp in experiments}
 
@@ -884,7 +1115,23 @@ def compare_rate_models_all_experiments(
             seen_equations.add(eq_key)
             model["origin_species"] = key.split("_")[1]
             candidates.append(model)
-    
+
+    if include_ground_truth_model and ground_truth_rate_equation:
+        candidates.append(
+            {
+                "origin_species": "ground_truth",
+                "equation": "ground_truth",
+                "equation_param": ground_truth_rate_equation,
+                "equation_optimized": ground_truth_rate_equation,
+                "initial_params": [],
+                "parameters": [],
+                "sse": np.nan,
+                "num_params": int(ground_truth_num_params),
+                "is_ground_truth": True,
+            }
+        )
+        print("    Added ground-truth kinetic model to AIC comparison")
+
     print(f"    Total unique candidates: {len(candidates)}")
 
     def calculate_nll_for_equation(equation_str):
@@ -943,14 +1190,50 @@ def compare_rate_models_all_experiments(
                 "nll": float(nll),
                 "num_params": int(num_params),
                 "aic": float(aic),
+                "is_ground_truth": bool(candidate.get("is_ground_truth", False)),
             }
         )
 
     results.sort(key=lambda x: x["aic"])
+
+    if results:
+        best_aic = results[0]["aic"]
+        for model in results:
+            model["delta_aic_vs_best"] = float(model["aic"] - best_aic)
+
+        ground_truth_model = next(
+            (m for m in results if m.get("is_ground_truth", False)),
+            None,
+        )
+        if ground_truth_model is not None:
+            ground_truth_aic = ground_truth_model["aic"]
+            for model in results:
+                model["delta_aic_vs_ground_truth"] = float(
+                    model["aic"] - ground_truth_aic
+                )
+
+            gt_rank = next(
+                idx + 1
+                for idx, model in enumerate(results)
+                if model.get("is_ground_truth", False)
+            )
+            print(
+                "    Ground-truth model ranking: "
+                f"{gt_rank}/{len(results)} | AIC={ground_truth_model['aic']:.6f} | "
+                f"ΔAIC(vs best)={ground_truth_model['delta_aic_vs_best']:.6f} | "
+                f"NLL={ground_truth_model['nll']:.6f} | k={ground_truth_model['num_params']}"
+            )
+
     return results
 
 
-def plot_final_best_rate_model(experiments, in_silico_data, no_noise_data, best_rate_model):
+def plot_final_best_rate_model(
+    experiments,
+    in_silico_data,
+    no_noise_data,
+    best_rate_model,
+    file_suffix="",
+):
     equation = str(best_rate_model["equation_optimized"])
     colors = ["salmon", "royalblue", "darkviolet", "limegreen"]
 
@@ -981,7 +1264,7 @@ def plot_final_best_rate_model(experiments, in_silico_data, no_noise_data, best_
         ax.grid(alpha=0.5)
         ax.legend(loc="upper right", fontsize=15)
 
-        file_path = f"{BASE_DIR}/Experiment_{exp_num}_Final_Model_Hydro.png"
+        file_path = f"{BASE_DIR}/Experiment_{exp_num}_Final_Model_Hydro{file_suffix}.png"
         plt.savefig(file_path, dpi=600, bbox_inches="tight")
         plt.close(fig)
 
@@ -1031,20 +1314,54 @@ if __name__ == "__main__":
     print("STEP 7: Load SR rate models (global per species) with parameter optimization")
     rate_models = build_rate_models(EXPERIMENTS_TO_RUN, in_silico_data, derivatives_dict, optimize_parameters=True, initial_conditions=initial_conditions)
 
-    print(
-        "STEP 8: AIC calculation and model ranking via ODE integration (variance per species)"
-    )
-    best_rate_models = compare_rate_models_all_experiments(
-        EXPERIMENTS_TO_RUN,
-        in_silico_data,
-        no_noise_data,
-        derivatives_dict,
-        rate_models,
-    )
-
     output_dir = f"{BASE_DIR}/Global"
     os.makedirs(output_dir, exist_ok=True)
-    output_rate_file = f"{output_dir}/best_rate_models_all_experiments.json"
+
+    if USE_HOLDOUT_VALIDATION_FOR_AIC:
+        print(
+            "STEP 8: AIC calculation and model ranking on hold-out validation ICs "
+            f"{AIC_VALIDATION_EXPERIMENTS}"
+        )
+
+        validation_initial_conditions = {}
+        for idx, exp_num in enumerate(AIC_VALIDATION_EXPERIMENTS, start=1):
+            val_key = f"val_ic_{idx}"
+            if val_key not in AIC_VALIDATION_INITIAL_CONDITIONS:
+                raise KeyError(
+                    f"Missing {val_key} in AIC_VALIDATION_INITIAL_CONDITIONS"
+                )
+            ic_key = f"ic_{exp_num}"
+            validation_initial_conditions[ic_key] = AIC_VALIDATION_INITIAL_CONDITIONS[val_key]
+
+        validation_data, validation_no_noise_data = generate_data(
+            AIC_VALIDATION_EXPERIMENTS,
+            validation_initial_conditions,
+        )
+
+        aic_experiments = AIC_VALIDATION_EXPERIMENTS
+        aic_data = validation_data
+        aic_no_noise_data = validation_no_noise_data
+        output_rate_file = f"{output_dir}/best_rate_models_validation_val_ic_1_val_ic_2.json"
+    else:
+        print(
+            "STEP 8: AIC calculation and model ranking via ODE integration (variance per species)"
+        )
+        aic_experiments = EXPERIMENTS_TO_RUN
+        aic_data = in_silico_data
+        aic_no_noise_data = no_noise_data
+        output_rate_file = f"{output_dir}/best_rate_models_all_experiments.json"
+
+    best_rate_models = compare_rate_models_all_experiments(
+        aic_experiments,
+        aic_data,
+        aic_no_noise_data,
+        derivatives_dict,
+        rate_models,
+        include_ground_truth_model=INCLUDE_GROUND_TRUTH_MODEL_IN_AIC,
+        ground_truth_rate_equation=GROUND_TRUTH_RATE_EQUATION,
+        ground_truth_num_params=GROUND_TRUTH_NUM_PARAMS,
+    )
+
     with open(output_rate_file, "w") as f:
         json.dump(best_rate_models, f, indent=4)
 
@@ -1054,6 +1371,29 @@ if __name__ == "__main__":
             "Best global rate model: "
             f"AIC={best['aic']:.6f}, NLL={best['nll']:.6f}, Eq={best['equation_optimized']}"
         )
-        plot_final_best_rate_model(EXPERIMENTS_TO_RUN, in_silico_data, no_noise_data, best)
+        ground_truth_best = next(
+            (m for m in best_rate_models if m.get("is_ground_truth", False)),
+            None,
+        )
+        if ground_truth_best is not None:
+            delta_best_vs_ground_truth = best["aic"] - ground_truth_best["aic"]
+            print(
+                "Delta AIC (best - ground truth): "
+                f"{delta_best_vs_ground_truth:.6f}"
+            )
+        plot_final_best_rate_model(
+            EXPERIMENTS_TO_RUN,
+            in_silico_data,
+            no_noise_data,
+            best,
+        )
+        if USE_HOLDOUT_VALIDATION_FOR_AIC:
+            plot_final_best_rate_model(
+                aic_experiments,
+                aic_data,
+                aic_no_noise_data,
+                best,
+                file_suffix="_Validation_AIC",
+            )
 
     print("WORKFLOW COMPLETE")
