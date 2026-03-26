@@ -21,7 +21,12 @@ from config import (
     TIME,
     T_SPAN,
     T_EVAL,
+    PARAM_BOUNDS,
     STEP8_MAX_SOLVE_SECONDS,
+    STEP7_MAX_SOLVE_SECONDS,
+    STEP7_COARSE_MAX_SOLVE_SECONDS,
+    STEP7_COARSE_TIME_STRIDE,
+    STEP7_PRESCREEN_FACTOR,
 )
 from helpers import read_equation_strings, derivative_to_rate_equation
 
@@ -174,32 +179,29 @@ def simulate_concentrations_from_rate(
         return np.full_like(observed_concentrations, 1e99, dtype=float)
 
 
-def SR_model_global(z0, equation_code, t_span, t_eval_d, params=None):
-    """
-    Simulate ODE with SR model - similar to Parameter_estimation.py SR_model.
+def SR_model_global(z0, equation_code, t_span, t_eval_d, params=None, timeout_seconds=STEP7_MAX_SOLVE_SECONDS):
+    """Simulate ODE with SR model - similar to Parameter_estimation.py SR_model.
     
-    Parameters:
-    -----------
-    z0 : array-like
-        Initial condition
-    equation_code : compiled code
-        Compiled equation code
-    t_span : list
-        Time span [t_start, t_end]
-    t_eval_d : list
-        Time points to evaluate
-    params : array-like
-        Parameters as array
-    
-    Returns:
-    --------
-    array-like
-        Solution trajectory
+    Args:
+        z0: Initial condition
+        equation_code: Compiled equation code
+        t_span: Time span [t_start, t_end]
+        t_eval_d: Time points to evaluate
+        params: Parameters as array
+        timeout_seconds: Per-ODE wall-clock timeout in seconds
     """
     if params is None:
         params = np.array([])
     else:
         params = np.asarray(params, dtype=float)
+
+    time_start = perf_counter()
+
+    def timeout_event(t, z):
+        return timeout_seconds - (perf_counter() - time_start)
+
+    timeout_event.terminal = True
+    timeout_event.direction = -1
 
     def nest(t, z):
         p = params
@@ -221,9 +223,12 @@ def SR_model_global(z0, equation_code, t_span, t_eval_d, params=None):
         z0,
         method="RK45",
         t_eval=t_eval_d,
+        events=timeout_event,
         rtol=1e-3,
         atol=1e-6,
     )
+    if sol.status == 1 and (perf_counter() - time_start) >= timeout_seconds:
+        raise TimeoutError("Step 7 ODE solve timed out")
     if not sol.success:
         raise RuntimeError(f"ODE integration failed: {sol.message if hasattr(sol, 'message') else 'unknown error'}")
     return sol.y
@@ -256,38 +261,20 @@ def parameterize_rate_equation(equation):
 
 
 def optimize_rate_equation_global(equation_str, exp_conc_data, derivatives_dict, stoich_coeffs, experiments, in_silico_data, initial_conditions):
-    """
-    Optimize rate equation parameters globally via ODE integration with multistart.
+    """Optimize rate equation parameters globally via ODE integration with multistart.
     
     Uses ODE integration (like Parameter_estimation.py) with adaptive multistart iterations.
     The equation is compiled once and reused for efficiency.
     
     Adaptive strategy based on number of parameters:
-    - 1-3 params: 6 multistart iterations, maxiter=50 (thorough search)
-    - 4 params: 3 multistart iterations, maxiter=30 (balanced)
+    - 1-3 params: 5 multistart iterations, maxiter=40
+    - 4 params: 3 multistart iterations, maxiter=25
     - 5+ params: SKIP optimization (too expensive, use initial params)
-    
-    Parameters:
-    -----------
-    equation_str : str
-        Rate equation
-    exp_conc_data : dict
-        Experimental concentration data
-    derivatives_dict : dict
-        Derivatives dictionary
-    stoich_coeffs : dict
-        Stoichiometric coefficients
-    experiments : list
-        List of experiment numbers
-    in_silico_data : dict
-        In silico concentration data
-    initial_conditions : dict
-        Initial conditions
-    
-    Returns:
-    --------
-    tuple
-        (best_params, best_sse, parameterized_eq, initial_guess)
+
+    Extra acceleration safeguards:
+    - Coarse pre-screening on sparse time grid before full multistart
+    - Per-solve timeout protection to avoid hanging on pathological starts
+    - maxfun cap for each L-BFGS-B run
     """
     parameterized_eq, initial_guess = parameterize_rate_equation(equation_str)
 
@@ -300,18 +287,21 @@ def optimize_rate_equation_global(equation_str, exp_conc_data, derivatives_dict,
     if num_params >= 5:
         print(f"      WARNING: Model has {num_params} parameters (≥5). Skipping optimization (too expensive).")
         print(f"      Using initial parameters without optimization.")
+        # Return with initial parameters, no optimization
         return initial_guess, 0, parameterized_eq, initial_guess
     elif num_params == 4:
         multistart_iterations = 3
-        maxiter = 30
+        maxiter = 25
         strategy = "REDUCED (4 params)"
     else:  # 1-3 params
-        multistart_iterations = 6
-        maxiter = 50
+        multistart_iterations = 5
+        maxiter = 40
         strategy = "FULL (≤3 params)"
+
+    maxfun = max(24, 10 * (num_params + 1))
     
     print(f"      Optimizing model with {num_params} parameters | Strategy: {strategy}")
-    print(f"      Settings: multistart={multistart_iterations}, maxiter={maxiter}")
+    print(f"      Settings: multistart={multistart_iterations}, maxiter={maxiter}, maxfun={maxfun}")
     print(f"      Initial params: {initial_guess}")
 
     # Prepare equation for evaluation: replace species with z indices
@@ -330,12 +320,21 @@ def optimize_rate_equation_global(equation_str, exp_conc_data, derivatives_dict,
     lower_bound = initial_guess - 10 * scale
     upper_bound = initial_guess + 10 * scale
     bounds = [(lower_bound[i], upper_bound[i]) for i in range(len(initial_guess))]
+
+    coarse_indices = np.arange(0, len(TIME), STEP7_COARSE_TIME_STRIDE)
+    if coarse_indices[-1] != len(TIME) - 1:
+        coarse_indices = np.append(coarse_indices, len(TIME) - 1)
+    coarse_time = TIME[coarse_indices]
     
     # Define SSE function that uses compiled equation code
-    def simulate_with_params(params):
+    def simulate_with_params(params, t_eval_points=TIME, obs_indices=None, solve_timeout=STEP7_MAX_SOLVE_SECONDS):
         """Simulate ODE and compute SSE - uses pre-compiled equation code."""
         params_arr = np.asarray(params, dtype=float)
         penalty = 1e8 + 1e3 * float(np.sum(params_arr**2))
+
+        if not np.all(np.isfinite(params_arr)):
+            return penalty
+
         total_sse = 0.0
 
         for exp_num in experiments:
@@ -347,20 +346,30 @@ def optimize_rate_equation_global(equation_str, exp_conc_data, derivatives_dict,
 
             observed = in_silico_data[exp_key]
             ic = initial_conditions[ic_key]
+            observed_eval = observed if obs_indices is None else observed[:, obs_indices]
 
             try:
-                predicted = SR_model_global(ic, equation_code, [0, 10], TIME, params)
+                predicted = SR_model_global(
+                    ic,
+                    equation_code,
+                    [0, 10],
+                    t_eval_points,
+                    params_arr,
+                    timeout_seconds=solve_timeout,
+                )
             except Exception:
                 return penalty
 
-            if predicted.shape != observed.shape or not np.all(np.isfinite(predicted)):
+            if predicted.shape != observed_eval.shape or not np.all(np.isfinite(predicted)):
                 return penalty
 
-            total_sse += np.sum((observed - predicted) ** 2)
+            total_sse += np.sum((observed_eval - predicted) ** 2)
+
+            if not np.isfinite(total_sse) or total_sse > penalty:
+                return penalty
 
         if not np.isfinite(total_sse):
             return penalty
-
         return total_sse
 
     best_params = initial_guess.copy()
@@ -369,23 +378,63 @@ def optimize_rate_equation_global(equation_str, exp_conc_data, derivatives_dict,
 
     print(f"      Baseline SSE (initial params): {baseline_sse:.6e}")
 
+    # Build a larger random pool, then keep only the best starts using a coarse objective.
+    prescreen_candidates = [initial_guess.copy()]
+    extra_candidates = max(multistart_iterations * STEP7_PRESCREEN_FACTOR - 1, 0)
+    for _ in range(extra_candidates):
+        prescreen_candidates.append(np.random.uniform(lower_bound, upper_bound))
+
+    prescreen_scores = []
+    for candidate in prescreen_candidates:
+        score = simulate_with_params(
+            candidate,
+            t_eval_points=coarse_time,
+            obs_indices=coarse_indices,
+            solve_timeout=STEP7_COARSE_MAX_SOLVE_SECONDS,
+        )
+        prescreen_scores.append((float(score), candidate))
+
+    prescreen_scores.sort(key=lambda item: item[0])
+    selected_starts = [item[1] for item in prescreen_scores[:multistart_iterations]]
+
+    best_coarse = prescreen_scores[0][0] if prescreen_scores else np.nan
+    print(
+        f"      Prescreen: {len(prescreen_candidates)} starts evaluated on coarse grid "
+        f"(best coarse SSE={best_coarse:.6e})"
+    )
+
     # Adaptive multistart optimization
-    for i in range(multistart_iterations):
-        x0 = initial_guess.copy() if i == 0 else np.random.uniform(lower_bound, upper_bound)
+    for i, x0 in enumerate(selected_starts):
+        x0_arr = np.asarray(x0, dtype=float)
+        start_sse = simulate_with_params(x0_arr)
+
+        if not np.isfinite(start_sse) or start_sse >= 1e8:
+            print(f"        Start {i+1}/{multistart_iterations}: skipped (penalized in full objective)")
+            continue
+
         try:
             res = minimize(
                 simulate_with_params, 
-                x0, 
+                x0_arr, 
                 method="L-BFGS-B", 
                 bounds=bounds,
-                options={"maxiter": maxiter, "ftol": 1e-8}
+                options={
+                    "maxiter": maxiter,
+                    "maxfun": maxfun,
+                    "ftol": 1e-6,
+                    "gtol": 1e-5,
+                    "eps": 1e-4,
+                    "maxls": 20,
+                }
             )
             if np.isfinite(res.fun) and res.fun < best_sse:
                 best_sse = res.fun
                 best_params = res.x.copy()
                 print(f"        Start {i+1}/{multistart_iterations}: SSE improved to {res.fun:.6e}")
+            else:
+                print(f"        Start {i+1}/{multistart_iterations}: no improvement (SSE={res.fun:.6e})")
         except Exception:
-            pass
+            print(f"        Start {i+1}/{multistart_iterations}: optimizer failed")
 
     # Final report
     if best_sse < baseline_sse:

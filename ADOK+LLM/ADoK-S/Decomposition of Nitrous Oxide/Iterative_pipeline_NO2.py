@@ -31,7 +31,7 @@ ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION = False
 "###################### CONFIGURATION - SELECT EXPERIMENTS ####################"
 "##############################################################################"
 
-EXPERIMENTS_TO_RUN = [1,2,3,4,5,6,7,8]
+EXPERIMENTS_TO_RUN = [1,2,3,4,5,6,7,8,9,10,11,12,13]
 BASE_DIR = "ADOK+LLM/ADoK-S/Decomposition of Nitrous Oxide/Results"
 
 # If enabled, STEP 8 computes AIC only on this hold-out validation set.
@@ -65,6 +65,11 @@ ALL_INITIAL_CONDITIONS = {
     "ic_6": np.array([10, 2, 0.1]),
     "ic_7": np.array([8.81890973, 1.36503835, 1.94795275]),
     "ic_8": np.array([5.27946935, 1.99999995, 0.13120006]),
+    "ic_9": np.array([10, 2, 3]),
+    "ic_10": np.array([5.17616664, 0.12228442, 1.52905177]),
+    "ic_11": np.array([5.37887483, 0.88834677, 0.12487102]),
+    "ic_12": np.array([9.99991878, 0.12506661, 0.66684643]),
+    "ic_13": np.array([9.60638569, 1.14338665, 0.12580483])
 }
 
 SPECIES = ["NO", "Ni", "Ox"]

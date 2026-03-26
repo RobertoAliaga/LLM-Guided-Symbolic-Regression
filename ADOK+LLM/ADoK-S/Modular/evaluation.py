@@ -62,6 +62,9 @@ def compare_rate_models_all_experiments(
     no_noise_data,
     derivatives_dict,
     rate_models,
+    include_ground_truth_model=False,
+    ground_truth_rate_equation=None,
+    ground_truth_num_params=3,
 ):
     """
     Compare rate models across all experiments using AIC with variance per species.
@@ -78,6 +81,12 @@ def compare_rate_models_all_experiments(
         Dictionary of derivatives
     rate_models : dict
         Dictionary of rate models
+    include_ground_truth_model : bool
+        Whether to include ground truth model in comparison
+    ground_truth_rate_equation : str
+        Ground truth rate equation
+    ground_truth_num_params : int
+        Number of parameters in ground truth model
     
     Returns:
     --------
@@ -96,6 +105,22 @@ def compare_rate_models_all_experiments(
             seen_equations.add(eq_key)
             model["origin_species"] = key.split("_")[1]
             candidates.append(model)
+
+    if include_ground_truth_model and ground_truth_rate_equation:
+        candidates.append(
+            {
+                "origin_species": "ground_truth",
+                "equation": "ground_truth",
+                "equation_param": ground_truth_rate_equation,
+                "equation_optimized": ground_truth_rate_equation,
+                "initial_params": [],
+                "parameters": [],
+                "sse": np.nan,
+                "num_params": int(ground_truth_num_params),
+                "is_ground_truth": True,
+            }
+        )
+        print("    Added ground-truth kinetic model to AIC comparison")
     
     print(f"    Total unique candidates: {len(candidates)}")
 
@@ -155,10 +180,30 @@ def compare_rate_models_all_experiments(
                 "nll": float(nll),
                 "num_params": int(num_params),
                 "aic": float(aic),
+                "is_ground_truth": bool(candidate.get("is_ground_truth", False)),
             }
         )
 
     results.sort(key=lambda x: x["aic"])
+
+    # Add delta_aic_vs_best for all models
+    if results:
+        best_aic = results[0]["aic"]
+        for model in results:
+            model["delta_aic_vs_best"] = float(model["aic"] - best_aic)
+
+        # Add delta_aic_vs_ground_truth if ground truth model exists
+        ground_truth_model = next(
+            (m for m in results if m.get("is_ground_truth", False)),
+            None,
+        )
+        if ground_truth_model is not None:
+            ground_truth_aic = ground_truth_model["aic"]
+            for model in results:
+                model["delta_aic_vs_ground_truth"] = float(
+                    model["aic"] - ground_truth_aic
+                )
+
     return results
 
 

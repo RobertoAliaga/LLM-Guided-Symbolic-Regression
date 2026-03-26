@@ -4,10 +4,21 @@ Orchestrates all steps of the workflow: data generation, symbolic regression,
 model building, parameter optimization, and evaluation.
 """
 
+import json
+import os
+import numpy as np
+
 from config import (
     ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION,
     EXPERIMENTS_TO_RUN,
+    BASE_DIR,
     SPECIES,
+    USE_HOLDOUT_VALIDATION_FOR_AIC,
+    AIC_VALIDATION_EXPERIMENTS,
+    AIC_VALIDATION_INITIAL_CONDITIONS,
+    INCLUDE_GROUND_TRUTH_MODEL_IN_AIC,
+    GROUND_TRUTH_RATE_EQUATION,
+    GROUND_TRUTH_NUM_PARAMS,
 )
 from data_generation import build_initial_conditions, generate_data
 from concentration_models import (
@@ -41,7 +52,16 @@ def main():
     print("STEP 1: Data generation")
     initial_conditions = build_initial_conditions(EXPERIMENTS_TO_RUN)
     in_silico_data, no_noise_data = generate_data(EXPERIMENTS_TO_RUN, initial_conditions)
-    print("  ✓ Synthetic data generated\n")
+    
+    # Save generated data for later model comparison
+    os.makedirs(f"{BASE_DIR}/Global", exist_ok=True)
+    data_file = f"{BASE_DIR}/Global/synthetic_data_step1.npz"
+    np.savez(
+        data_file,
+        **{k: np.array(v) for k, v in in_silico_data.items()},
+        **{f"no_noise_{k}": np.array(v) for k, v in no_noise_data.items()}
+    )
+    print(f"  ✓ Synthetic data generated and saved to {data_file}\n")
 
     # STEP 2: Symbolic regression for concentration profiles
     print("STEP 2: Symbolic regression for concentration profiles")
@@ -96,13 +116,49 @@ def main():
     print("  ✓ Rate models built with optimized parameters\n")
 
     # STEP 8: AIC calculation and model ranking via ODE integration (variance per species)
-    print("STEP 8: AIC calculation and model ranking via ODE integration (variance per species)")
+    if USE_HOLDOUT_VALIDATION_FOR_AIC:
+        print(
+            "STEP 8: AIC calculation and model ranking on hold-out validation ICs "
+            f"{AIC_VALIDATION_EXPERIMENTS}"
+        )
+
+        validation_initial_conditions = {}
+        for idx, exp_num in enumerate(AIC_VALIDATION_EXPERIMENTS, start=1):
+            val_key = f"val_ic_{idx}"
+            if val_key not in AIC_VALIDATION_INITIAL_CONDITIONS:
+                raise KeyError(
+    os.makedirs(f"{BASE_DIR}/Global", exist_ok=True)
+    print("Saving results...")
+    with open(output_rate_file, "w") as f:
+        json.dump(best_rate_models, f, indent=4)
+    print(f"  ✓ Results saved to {output_rate_file}xp_num}"
+            validation_initial_conditions[ic_key] = AIC_VALIDATION_INITIAL_CONDITIONS[val_key]
+
+        validation_data, validation_no_noise_data = generate_data(
+            AIC_VALIDATION_EXPERIMENTS,
+            validation_initial_conditions,
+        )
+
+        aic_experiments = AIC_VALIDATION_EXPERIMENTS
+        aic_data = validation_data
+        aic_no_noise_data = validation_no_noise_data
+        output_rate_file = f"{BASE_DIR}/Global/best_rate_models_validation_val_ic_1_val_ic_2.json"
+    else:
+        print("STEP 8: AIC calculation and model ranking via ODE integration (variance per species)")
+        aic_experiments = EXPERIMENTS_TO_RUN
+        aic_data = in_silico_data
+        aic_no_noise_data = no_noise_data
+        output_rate_file = f"{BASE_DIR}/Global/best_rate_models_all_experiments.json"
+
     best_rate_models = compare_rate_models_all_experiments(
-        EXPERIMENTS_TO_RUN,
-        in_silico_data,
-        no_noise_data,
+        aic_experiments,
+        aic_data,
+        aic_no_noise_data,
         derivatives_dict,
         rate_models,
+        include_ground_truth_model=INCLUDE_GROUND_TRUTH_MODEL_IN_AIC,
+        ground_truth_rate_equation=GROUND_TRUTH_RATE_EQUATION,
+        ground_truth_num_params=GROUND_TRUTH_NUM_PARAMS,
     )
     print("  ✓ Models ranked by AIC\n")
 
@@ -122,8 +178,39 @@ def main():
         print(f"Params:   {best['num_params']}")
         print(f"Equation: {best['equation_optimized']}")
         print("="*70)
-        print()
+        # Check for ground truth ranking
+        ground_truth_model = next(
+            (m for m in best_rate_models if m.get("is_ground_truth", False)),
+            None,
+        )
+        if ground_truth_model is not None:
+            gt_rank = next(
+                idx + 1
+                for idx, model in enumerate(best_rate_models)
+                if model.get("is_ground_truth", False)
+            )
+            print(
+                "Ground-truth model ranking: "
+                f"{gt_rank}/{len(best_rate_models)} | AIC={ground_truth_model['aic']:.6f} | "
+                f"ΔAIC(vs best)={ground_truth_model['delta_aic_vs_best']:.6f} | "
+                f"NLL={ground_truth_model['nll']:.6f} | k={ground_truth_model['num_params']}"
+            )
+            delta_best_vs_ground_truth = best["aic"] - ground_truth_model["aic"]
+            print(
+                f"Delta AIC (best - ground truth): {delta_best_vs_ground_truth:.6f}"
+            )
+            print()
         
+        print("Plotting final predictions...")
+        plot_final_best_rate_model(EXPERIMENTS_TO_RUN, in_silico_data, no_noise_data, best)
+        if USE_HOLDOUT_VALIDATION_FOR_AIC:
+            plot_final_best_rate_model(
+                aic_experiments,
+                aic_data,
+                aic_no_noise_data,
+                best,
+                file_suffix="_Validation_AIC",
+            
         print("Plotting final predictions...")
         plot_final_best_rate_model(EXPERIMENTS_TO_RUN, in_silico_data, no_noise_data, best)
         print("  ✓ Plots saved\n")

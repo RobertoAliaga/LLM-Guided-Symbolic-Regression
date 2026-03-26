@@ -10,7 +10,7 @@ from config import BASE_DIR, SPECIES, STOICH_COEFFS, TIME
 from rate_models import simulate_concentrations_from_rate
 
 
-def plot_final_best_rate_model(experiments, in_silico_data, no_noise_data, best_rate_model):
+def plot_final_best_rate_model(experiments, in_silico_data, no_noise_data, best_rate_model, file_suffix=""):
     """
     Plot the best rate model predictions against observed data for all experiments.
     
@@ -24,6 +24,8 @@ def plot_final_best_rate_model(experiments, in_silico_data, no_noise_data, best_
         Dictionary of concentration data (without noise)
     best_rate_model : dict
         Best rate model with optimized equation
+    file_suffix : str
+        Optional suffix to append to output file names
     """
     equation = str(best_rate_model["equation_optimized"])
     colors = ["salmon", "royalblue", "darkviolet", "limegreen"]
@@ -55,6 +57,6 @@ def plot_final_best_rate_model(experiments, in_silico_data, no_noise_data, best_
         ax.grid(alpha=0.5)
         ax.legend(loc="upper right", fontsize=15)
 
-        file_path = f"{BASE_DIR}/Experiment_{exp_num}_Final_Model_Hydro.png"
+        file_path = f"{BASE_DIR}/Experiment_{exp_num}_Final_Model_Hydro{file_suffix}.png"
         plt.savefig(file_path, dpi=600, bbox_inches="tight")
         plt.close(fig)

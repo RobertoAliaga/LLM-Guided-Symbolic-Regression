@@ -1,0 +1,14 @@
+{
+    "candidate_1": {
+        "equation": "k1*C_B**k2",
+        "initial_params": [0.1, 0.5]
+    },
+    "candidate_2": {
+        "equation": "k1*C_B/(1+k2*C_B)",
+        "initial_params": [1.0, 0.1]
+    },
+    "candidate_3": {
+        "equation": "k1*C_B/(1+k2*C_B+k3*C_H)",
+        "initial_params": [1.0, 0.1, 0.05]
+}
+}
