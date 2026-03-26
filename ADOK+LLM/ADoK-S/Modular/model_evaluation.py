@@ -31,6 +31,17 @@ def load_synthetic_data(data_file):
     return in_silico_data, no_noise_data
 
 
+def load_sr_models(sr_file):
+    """Load best SR models from JSON."""
+    try:
+        with open(sr_file) as f:
+            sr_models = json.load(f)
+        return sr_models
+    except FileNotFoundError:
+        print(f"⚠ SR models file not found: {sr_file}")
+        return []
+
+
 def optimize_model_parameters(equation, initial_params, in_silico_data, no_noise_data, experiments):
     """Optimize model parameters using L-BFGS-B on all experiments."""
     num_species = len(SPECIES)
@@ -115,27 +126,36 @@ def evaluate_models(models_dict, in_silico_data, no_noise_data, experiments):
                 "num_params": int(num_params),
                 "nll": float(nll),
                 "aic": float(aic),
+                "type": "parametric",
             })
             print(f"✓ AIC={aic:.2f}")
         
         except Exception as e:
             print(f"✗ Failed: {str(e)}")
     
-    # Sort by AIC
-    results.sort(key=lambda x: x["aic"])
-    best_aic = results[0]["aic"] if results else 1e99
-    
-    for i, r in enumerate(results):
-        r["rank"] = i + 1
-        r["delta_aic"] = float(r["aic"] - best_aic)
-    
     return results
+
+
+def add_sr_models(results, sr_models):
+    """Add SR models to results for comparison."""
+    for sr_model in sr_models:
+        # Extract info from SR model (already has AIC, NLL calculated)
+        results.append({
+            "model_name": f"SR_{sr_model.get('origin_species', 'unknown')}",
+            "equation": sr_model.get("equation_optimized", ""),
+            "optimized_equation": sr_model.get("equation_optimized", ""),
+            "optimized_params": sr_model.get("parameters", []),
+            "num_params": int(sr_model.get("num_params", 0)),
+            "nll": float(sr_model.get("nll", 1e99)),
+            "aic": float(sr_model.get("aic", 1e99)),
+            "type": "SR",
+        })
 
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         print("Usage: python model_evaluation.py <models.json> [experiments]")
-        print("Example: python model_evaluation.py models.json 1,2,3,4,5")
+        print("Example: python model_evaluation.py example_parametric_models.json 1,2,3,4,5")
         sys.exit(1)
     
     models_file = sys.argv[1]
@@ -147,7 +167,7 @@ if __name__ == "__main__":
         experiments = [1, 2, 3, 4, 5]
     
     print("\n" + "="*70)
-    print("PARAMETRIC MODEL EVALUATION AND COMPARISON")
+    print("PARAMETRIC vs SR MODEL COMPARISON")
     print("="*70)
     
     # Load synthetic data from Step 1
@@ -161,26 +181,44 @@ if __name__ == "__main__":
         print("  Run main.py first to generate and save synthetic data")
         sys.exit(1)
     
-    # Load models
+    # Evaluate parametric models
     with open(models_file) as f:
         models = json.load(f)
     print(f"✓ Loaded {len(models)} parametric models")
     print(f"✓ Evaluating on experiments: {experiments}\n")
     
-    # Evaluate models
-    print("Optimizing and evaluating models:")
+    print("Optimizing parametric models:")
     results = evaluate_models(models, in_silico_data, no_noise_data, experiments)
+    
+    # Add SR models
+    print("\nLoading SR models...")
+    sr_file = f"{BASE_DIR}/Global/best_rate_models_all_experiments.json"
+    sr_models = load_sr_models(sr_file)
+    if sr_models:
+        print(f"✓ Loaded {len(sr_models)} SR models")
+        add_sr_models(results, sr_models)
+    
+    # Sort by AIC
+    results.sort(key=lambda x: x["aic"])
+    best_aic = results[0]["aic"] if results else 1e99
+    
+    for i, r in enumerate(results):
+        r["rank"] = i + 1
+        r["delta_aic"] = float(r["aic"] - best_aic)
     
     # Display results
     print("\n" + "="*70)
-    print("RESULTS (sorted by AIC)")
+    print("COMPARISON RESULTS (sorted by AIC)")
     print("="*70)
-    for r in results[:5]:
-        print(f"\nRank {r['rank']}: {r['model_name']}")
-        print(f"  Original:  {r['equation']}")
-        print(f"  Optimized: {r['optimized_equation']}")
-        print(f"  Params:    {r['num_params']}")
+    for r in results[:10]:
+        model_type = "SR" if r["type"] == "SR" else "Parametric"
+        print(f"\nRank {r['rank']}: {r['model_name']} [{model_type}]")
+        print(f"  Equation:  {r['equation']}")
+        if r["optimized_params"]:
+            print(f"  Params:    {r['optimized_params']}")
+        print(f"  Num Params: {r['num_params']}")
         print(f"  AIC:       {r['aic']:.2f}")
+        print(f"  NLL:       {r['nll']:.6e}")
         print(f"  Delta AIC: {r['delta_aic']:.2f}")
     
     print("\n" + "="*70)
