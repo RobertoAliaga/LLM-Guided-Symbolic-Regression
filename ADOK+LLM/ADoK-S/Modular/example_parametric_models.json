@@ -1,14 +1,14 @@
 {
     "candidate_1": {
-        "equation": "k1*C_B**k2",
-        "initial_params": [0.1, 0.5]
+        "equation": "k1 * (H * T) / (B*k2 + T*k3 + H*k4)",
+        "initial_params": [1, 1, 1, 1]
     },
     "candidate_2": {
-        "equation": "k1*C_B/(1+k2*C_B)",
-        "initial_params": [1.0, 0.1]
+        "equation": "k1 * (H * T) / (B + k2)",
+        "initial_params": [1, 1]
     },
     "candidate_3": {
-        "equation": "k1*C_B/(1+k2*C_B+k3*C_H)",
-        "initial_params": [1.0, 0.1, 0.05]
+        "equation": "k1 * (H * T) / (H*k2 + T*k3)",
+        "initial_params": [1, 1, 1]
 }
 }

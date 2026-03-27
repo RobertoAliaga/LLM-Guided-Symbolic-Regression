@@ -126,13 +126,8 @@ def main():
         for idx, exp_num in enumerate(AIC_VALIDATION_EXPERIMENTS, start=1):
             val_key = f"val_ic_{idx}"
             if val_key not in AIC_VALIDATION_INITIAL_CONDITIONS:
-                raise KeyError(
-    os.makedirs(f"{BASE_DIR}/Global", exist_ok=True)
-    print("Saving results...")
-    with open(output_rate_file, "w") as f:
-        json.dump(best_rate_models, f, indent=4)
-    print(f"  ✓ Results saved to {output_rate_file}xp_num}"
-            validation_initial_conditions[ic_key] = AIC_VALIDATION_INITIAL_CONDITIONS[val_key]
+                raise KeyError(f"Missing {val_key} in AIC_VALIDATION_INITIAL_CONDITIONS")
+            validation_initial_conditions[val_key] = AIC_VALIDATION_INITIAL_CONDITIONS[val_key]
 
         validation_data, validation_no_noise_data = generate_data(
             AIC_VALIDATION_EXPERIMENTS,
@@ -142,7 +137,7 @@ def main():
         aic_experiments = AIC_VALIDATION_EXPERIMENTS
         aic_data = validation_data
         aic_no_noise_data = validation_no_noise_data
-        output_rate_file = f"{BASE_DIR}/Global/best_rate_models_validation_val_ic_1_val_ic_2.json"
+        output_rate_file = f"{BASE_DIR}/Global/best_rate_models_validation.json"
     else:
         print("STEP 8: AIC calculation and model ranking via ODE integration (variance per species)")
         aic_experiments = EXPERIMENTS_TO_RUN
@@ -164,8 +159,10 @@ def main():
 
     # Save results
     print("Saving results...")
-    save_best_rate_models(best_rate_models, EXPERIMENTS_TO_RUN)
-    print("  ✓ Results saved\n")
+    os.makedirs(f"{BASE_DIR}/Global", exist_ok=True)
+    with open(output_rate_file, "w") as f:
+        json.dump(best_rate_models, f, indent=4)
+    print(f"  ✓ Results saved to {output_rate_file}\n")
 
     # Summary and visualization
     if best_rate_models:
@@ -178,30 +175,8 @@ def main():
         print(f"Params:   {best['num_params']}")
         print(f"Equation: {best['equation_optimized']}")
         print("="*70)
-        # Check for ground truth ranking
-        ground_truth_model = next(
-            (m for m in best_rate_models if m.get("is_ground_truth", False)),
-            None,
-        )
-        if ground_truth_model is not None:
-            gt_rank = next(
-                idx + 1
-                for idx, model in enumerate(best_rate_models)
-                if model.get("is_ground_truth", False)
-            )
-            print(
-                "Ground-truth model ranking: "
-                f"{gt_rank}/{len(best_rate_models)} | AIC={ground_truth_model['aic']:.6f} | "
-                f"ΔAIC(vs best)={ground_truth_model['delta_aic_vs_best']:.6f} | "
-                f"NLL={ground_truth_model['nll']:.6f} | k={ground_truth_model['num_params']}"
-            )
-            delta_best_vs_ground_truth = best["aic"] - ground_truth_model["aic"]
-            print(
-                f"Delta AIC (best - ground truth): {delta_best_vs_ground_truth:.6f}"
-            )
-            print()
         
-        print("Plotting final predictions...")
+        print("\nPlotting final predictions...")
         plot_final_best_rate_model(EXPERIMENTS_TO_RUN, in_silico_data, no_noise_data, best)
         if USE_HOLDOUT_VALIDATION_FOR_AIC:
             plot_final_best_rate_model(
@@ -209,10 +184,8 @@ def main():
                 aic_data,
                 aic_no_noise_data,
                 best,
-                file_suffix="_Validation_AIC",
-            
-        print("Plotting final predictions...")
-        plot_final_best_rate_model(EXPERIMENTS_TO_RUN, in_silico_data, no_noise_data, best)
+                file_suffix="_Validation",
+            )
         print("  ✓ Plots saved\n")
 
     print("="*70)

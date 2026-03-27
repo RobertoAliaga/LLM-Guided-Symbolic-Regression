@@ -50,7 +50,10 @@ def generate_data(experiments, initial_conditions):
     experiments : list
         List of experiment numbers
     initial_conditions : dict
-        Dictionary of initial conditions
+        Dictionary of initial conditions. Can be:
+        - {ic_key: ic_values} where ic_key matches experiments (e.g., "ic_1", "ic_2")
+        - {exp_key: ic_values} where exp_key is "exp_{num}" (e.g., "exp_1", "exp_2")
+        - Any mapping where keys correspond to experiment identifiers
     
     Returns:
     --------
@@ -67,8 +70,24 @@ def generate_data(experiments, initial_conditions):
     no_noise_data = {}
 
     for i, exp_num in enumerate(experiments):
-        ic_key = f"ic_{exp_num}"
-        ic = initial_conditions[ic_key]
+        # Try different key formats to find the initial condition
+        possible_keys = [
+            f"ic_{exp_num}",      # Standard format: ic_1, ic_2, etc.
+            f"exp_{exp_num}",     # Alternative: exp_1, exp_2, etc.
+            f"val_ic_{i+1}",      # Validation format: val_ic_1, val_ic_2, etc.
+        ]
+        
+        ic = None
+        for key in possible_keys:
+            if key in initial_conditions:
+                ic = initial_conditions[key]
+                break
+        
+        if ic is None:
+            raise KeyError(f"No initial condition found for experiment {exp_num}. "
+                          f"Tried keys: {possible_keys}. "
+                          f"Available keys: {list(initial_conditions.keys())}")
+        
         solution = solve_ivp(kinetic_model, T_SPAN, ic, t_eval=T_EVAL, method="RK45")
         in_silico_data[f"exp_{exp_num}"] = np.clip(solution.y + noise[i], 0, 1e99)
         no_noise_data[f"exp_{exp_num}"] = solution.y

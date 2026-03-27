@@ -136,6 +136,144 @@ def evaluate_models(models_dict, in_silico_data, no_noise_data, experiments):
     return results
 
 
+"""
+Model evaluation with parameter optimization.
+Loads data from Step 1, optimizes parametric models, and compares with SR models via AIC.
+"""
+
+import json
+import sys
+import numpy as np
+from scipy.optimize import minimize
+
+from config import SPECIES, STOICH_COEFFS, BASE_DIR
+from evaluation import NLL_kinetics
+from rate_models import simulate_concentrations_from_rate
+
+
+def load_synthetic_data(data_file):
+    """Load synthetic data from npz file."""
+    data = np.load(data_file, allow_pickle=True)
+    
+    # Separate with-noise and no-noise data
+    in_silico_data = {}
+    no_noise_data = {}
+    
+    for key in data.files:
+        if key.startswith("no_noise_"):
+            name = key.replace("no_noise_", "")
+            no_noise_data[name] = data[key]
+        elif not key.startswith("no_noise_"):
+            in_silico_data[key] = data[key]
+    
+    return in_silico_data, no_noise_data
+
+
+def load_sr_models(sr_file):
+    """Load best SR models from JSON."""
+    try:
+        with open(sr_file) as f:
+            sr_models = json.load(f)
+        return sr_models
+    except FileNotFoundError:
+        print(f"⚠ SR models file not found: {sr_file}")
+        return []
+
+
+def optimize_model_parameters(equation, initial_params, in_silico_data, no_noise_data, experiments):
+    """Optimize model parameters using L-BFGS-B on all experiments."""
+    num_species = len(SPECIES)
+    
+    def objective(params):
+        """Objective: minimize NLL across all experiments."""
+        # Replace ? with optimized parameters in equation
+        opt_equation = equation
+        for i, p in enumerate(params):
+            opt_equation = opt_equation.replace(f"k{i+1}", str(p), 1)
+        
+        total_nll = 0.0
+        for exp in experiments:
+            exp_key = f"exp_{exp}"
+            if exp_key not in in_silico_data:
+                continue
+            
+            observed_conc = in_silico_data[exp_key]
+            z0 = no_noise_data[exp_key][:, 0]
+            
+            try:
+                pred_conc = simulate_concentrations_from_rate(
+                    opt_equation, observed_conc, STOICH_COEFFS, initial_condition=z0
+                )
+                nll_exp = NLL_kinetics(observed_conc, pred_conc, num_species, observed_conc.shape[1])
+                total_nll += nll_exp
+            except:
+                return 1e99  # Large penalty if simulation fails
+        
+        return total_nll
+    
+    # Optimize parameters
+    result = minimize(
+        objective,
+        initial_params,
+        method="L-BFGS-B",
+        bounds=[(-10, 10) for _ in initial_params],
+        options={"maxfun": 1000}
+    )
+    
+    optimized_params = result.x if result.success else initial_params
+    final_nll = result.fun if result.success else objective(initial_params)
+    
+    return optimized_params, final_nll
+
+
+def evaluate_models(models_dict, in_silico_data, no_noise_data, experiments):
+    """Evaluate parametric models with optimized parameters."""
+    results = []
+    num_species = len(SPECIES)
+    
+    for model_name, model_info in models_dict.items():
+        equation = model_info["equation"]
+        initial_params = np.array(model_info.get("initial_params", []))
+        num_params = len(initial_params)
+        
+        if num_params == 0:
+            print(f"  ✗ {model_name}: No parameters to optimize")
+            continue
+        
+        try:
+            print(f"  Optimizing: {model_name}...", end=" ")
+            
+            # Optimize parameters
+            opt_params, nll = optimize_model_parameters(
+                equation, initial_params, in_silico_data, no_noise_data, experiments
+            )
+            
+            # Calculate AIC
+            aic = 2 * nll + 2 * num_params
+            
+            # Build optimized equation
+            opt_equation = equation
+            for i, p in enumerate(opt_params):
+                opt_equation = opt_equation.replace(f"k{i+1}", f"{p:.6f}", 1)
+            
+            results.append({
+                "model_name": model_name,
+                "equation": equation,
+                "optimized_equation": opt_equation,
+                "optimized_params": opt_params.tolist(),
+                "num_params": int(num_params),
+                "nll": float(nll),
+                "aic": float(aic),
+                "type": "parametric",
+            })
+            print(f"✓ AIC={aic:.2f}")
+        
+        except Exception as e:
+            print(f"✗ Failed: {str(e)}")
+    
+    return results
+
+
 def add_sr_models(results, sr_models):
     """Add SR models to results for comparison."""
     for sr_model in sr_models:
@@ -152,51 +290,127 @@ def add_sr_models(results, sr_models):
         })
 
 
-if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print("Usage: python model_evaluation.py <models.json> [experiments]")
-        print("Example: python model_evaluation.py example_parametric_models.json 1,2,3,4,5")
-        sys.exit(1)
+def run_model_evaluation(
+    models_file=None,
+    models_dict=None,
+    experiments=None,
+    data_file=None,
+    sr_file=None,
+    verbose=True
+):
+    """
+    Run model evaluation with parameter optimization and comparison with SR models.
     
-    models_file = sys.argv[1]
+    This function loads synthetic data from Step 1, optimizes parameters of parametric models,
+    and compares them with SR models using AIC ranking.
     
-    # Get experiments (default: 1-5)
-    if len(sys.argv) > 2:
-        experiments = [int(x.strip()) for x in sys.argv[2].split(",")]
-    else:
+    Parameters:
+    -----------
+    models_file : str, optional
+        Path to JSON file containing parametric models with format:
+        {
+            "model_name": {
+                "equation": "k1*C_B/(1+k2*C_B)",
+                "initial_params": [1.0, 0.1]
+            }
+        }
+    models_dict : dict, optional
+        Dictionary of parametric models (alternative to models_file)
+    experiments : list, optional
+        List of experiment numbers to evaluate on (default: [1, 2, 3, 4, 5])
+    data_file : str, optional
+        Path to synthetic data file (default: BASE_DIR/Global/synthetic_data_step1.npz)
+    sr_file : str, optional
+        Path to SR models file (default: auto-detect based on validation setting)
+    verbose : bool
+        Print progress messages and results (default: True)
+    
+    Returns:
+    --------
+    list
+        List of evaluation results sorted by AIC, each containing:
+        - model_name: str
+        - equation: str (original equation)
+        - optimized_equation: str (with optimized parameters)
+        - optimized_params: list
+        - num_params: int
+        - nll: float
+        - aic: float
+        - rank: int
+        - delta_aic: float
+        - type: "parametric" or "SR"
+    
+    Examples:
+    ---------
+    # Usar archivo JSON
+    results = run_model_evaluation(models_file="my_models.json")
+    
+    # Usar diccionario directamente
+    models = {"model1": {"equation": "k1*C_B", "initial_params": [1.0]}}
+    results = run_model_evaluation(models_dict=models)
+    
+    # Especificar experimentos
+    results = run_model_evaluation(models_file="my_models.json", experiments=[1,2,3])
+    
+    # Sin output verbose
+    results = run_model_evaluation(models_file="my_models.json", verbose=False)
+    """
+    if experiments is None:
         experiments = [1, 2, 3, 4, 5]
     
-    print("\n" + "="*70)
-    print("PARAMETRIC vs SR MODEL COMPARISON")
-    print("="*70)
+    if data_file is None:
+        data_file = f"{BASE_DIR}/Global/synthetic_data_step1.npz"
+    
+    if verbose:
+        print("\n" + "="*70)
+        print("PARAMETRIC vs SR MODEL COMPARISON")
+        print("="*70)
     
     # Load synthetic data from Step 1
-    data_file = f"{BASE_DIR}/Global/synthetic_data_step1.npz"
     try:
         in_silico_data, no_noise_data = load_synthetic_data(data_file)
-        print(f"\n✓ Loaded synthetic data from {data_file}")
-        print(f"  Experiments available: {[int(k.split('_')[1]) for k in in_silico_data.keys()]}")
+        if verbose:
+            print(f"\n✓ Loaded synthetic data from {data_file}")
+            print(f"  Experiments available: {[int(k.split('_')[1]) for k in in_silico_data.keys()]}")
     except FileNotFoundError:
-        print(f"✗ Data file not found: {data_file}")
-        print("  Run main.py first to generate and save synthetic data")
-        sys.exit(1)
+        raise FileNotFoundError(f"Data file not found: {data_file}. Run main.py first to generate synthetic data")
+    
+    # Load parametric models
+    if models_file is not None:
+        with open(models_file) as f:
+            models = json.load(f)
+    elif models_dict is not None:
+        models = models_dict
+    else:
+        raise ValueError("Must provide either models_file or models_dict")
+    
+    if verbose:
+        print(f"✓ Loaded {len(models)} parametric models")
+        print(f"✓ Evaluating on experiments: {experiments}\n")
     
     # Evaluate parametric models
-    with open(models_file) as f:
-        models = json.load(f)
-    print(f"✓ Loaded {len(models)} parametric models")
-    print(f"✓ Evaluating on experiments: {experiments}\n")
-    
-    print("Optimizing parametric models:")
+    if verbose:
+        print("Optimizing parametric models:")
     results = evaluate_models(models, in_silico_data, no_noise_data, experiments)
     
     # Add SR models
-    print("\nLoading SR models...")
-    sr_file = f"{BASE_DIR}/Global/best_rate_models_all_experiments.json"
+    if sr_file is None:
+        # Auto-detect SR file
+        from config import USE_HOLDOUT_VALIDATION_FOR_AIC
+        if USE_HOLDOUT_VALIDATION_FOR_AIC:
+            sr_file = f"{BASE_DIR}/Global/best_rate_models_validation.json"
+        else:
+            sr_file = f"{BASE_DIR}/Global/best_rate_models_all_experiments.json"
+    
+    if verbose:
+        print("\nLoading SR models...")
     sr_models = load_sr_models(sr_file)
     if sr_models:
-        print(f"✓ Loaded {len(sr_models)} SR models")
+        if verbose:
+            print(f"✓ Loaded {len(sr_models)} SR models")
         add_sr_models(results, sr_models)
+    elif verbose:
+        print("⚠ No SR models found")
     
     # Sort by AIC
     results.sort(key=lambda x: x["aic"])
@@ -207,18 +421,41 @@ if __name__ == "__main__":
         r["delta_aic"] = float(r["aic"] - best_aic)
     
     # Display results
-    print("\n" + "="*70)
-    print("COMPARISON RESULTS (sorted by AIC)")
-    print("="*70)
-    for r in results[:10]:
-        model_type = "SR" if r["type"] == "SR" else "Parametric"
-        print(f"\nRank {r['rank']}: {r['model_name']} [{model_type}]")
-        print(f"  Equation:  {r['equation']}")
-        if r["optimized_params"]:
-            print(f"  Params:    {r['optimized_params']}")
-        print(f"  Num Params: {r['num_params']}")
-        print(f"  AIC:       {r['aic']:.2f}")
-        print(f"  NLL:       {r['nll']:.6e}")
-        print(f"  Delta AIC: {r['delta_aic']:.2f}")
+    if verbose:
+        print("\n" + "="*70)
+        print("COMPARISON RESULTS (sorted by AIC)")
+        print("="*70)
+        for r in results[:10]:
+            model_type = "SR" if r["type"] == "SR" else "Parametric"
+            print(f"\nRank {r['rank']}: {r['model_name']} [{model_type}]")
+            print(f"  Equation:  {r['equation']}")
+            if r["optimized_params"]:
+                print(f"  Params:    {r['optimized_params']}")
+            print(f"  Num Params: {r['num_params']}")
+            print(f"  AIC:       {r['aic']:.2f}")
+            print(f"  NLL:       {r['nll']:.6e}")
+            print(f"  Delta AIC: {r['delta_aic']:.2f}")
+        
+        print("\n" + "="*70)
     
-    print("\n" + "="*70)
+    return results
+
+
+if __name__ == "__main__":
+    import os
+    # Default models file - change this line to use a different JSON file
+    default_models_file = os.path.join(os.path.dirname(__file__), "example_parametric_models.json")
+    
+    if len(sys.argv) < 2:
+        models_file = default_models_file
+    else:
+        models_file = sys.argv[1]
+    
+    # Get experiments (default: 1-5)
+    if len(sys.argv) > 2:
+        experiments = [int(x.strip()) for x in sys.argv[2].split(",")]
+    else:
+        experiments = [1, 2, 3, 4, 5]
+    
+    # Run evaluation
+    run_model_evaluation(models_file=models_file, experiments=experiments)
