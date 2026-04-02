@@ -135,12 +135,6 @@ def evaluate_models(models_dict, in_silico_data, no_noise_data, experiments):
     
     return results
 
-
-"""
-Model evaluation with parameter optimization.
-Loads data from Step 1, optimizes parametric models, and compares with SR models via AIC.
-"""
-
 import json
 import sys
 import numpy as np

@@ -24,8 +24,8 @@ ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION = False
 # ============================================================================
 # Experimental Configuration
 # ============================================================================
-EXPERIMENTS_TO_RUN = [1, 2, 3, 4]
-BASE_DIR = "ADOK+LLM/ADoK-S/Results/HoT/ExpWithLLM1/It2"
+EXPERIMENTS_TO_RUN = [1, 2, 3, 4, 5, 6]
+BASE_DIR = "ADOK+LLM/ADoK-S/Results/HoT/ExpWithLLM4/It4"
 
 # If enabled, STEP 8 computes AIC only on this hold-out validation set.
 # These ICs are intentionally different from training ICs in ALL_INITIAL_CONDITIONS.
@@ -49,10 +49,18 @@ ALL_INITIAL_CONDITIONS = {
     "ic_3": np.array([1, 3, 0, 0.5]),
     
     # Experiment 1 - Noise 0.1
-    #"ic_4": np.array([4.6367585, 8, 2, 0.5]),
+    #"ic_4": np.array([4.6367585, 8, 2, 0.5])
 
     # Experiment 2 - Noise 0.1
-    "ic_4": np.array([5, 3.09224476, 1.13758703e-03, 7.03957870e-01])
+    #"ic_4": np.array([5, 3.09224476, 1.13758703e-03, 7.03957870e-01])
+
+    # Experiment 3 - Noise 0.1
+    #"ic_4": np.array([5,  3,  0,  0.5])
+
+    # Experiment 4 - Noise 0.1
+    "ic_4": np.array([4.64109785, 6.01850359, 1.40811911, 2.53430094]),
+    "ic_5": np.array([4.43863467, 6.60235454, 1.48337059, 1.32074777]),
+    "ic_6": np.array([5, 4.06394078, 2, 0.67055427]),
 
 }
 

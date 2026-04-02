@@ -1,14 +1,14 @@
 {
     "candidate_1": {
-        "equation": "k1 * (H * T) / (B*k2 + T*k3 + H*k4)",
-        "initial_params": [1, 1, 1, 1]
+        "equation": "(k1 * T * H)/((B + k2)*(T + k3)))",
+        "initial_params": [1, 1, 1]
     },
     "candidate_2": {
-        "equation": "k1 * (H * T) / (B + k2)",
-        "initial_params": [1, 1]
+        "equation": "(k1 * T * H)/(B)",
+        "initial_params": [1]
     },
     "candidate_3": {
-        "equation": "k1 * (H * T) / (H*k2 + T*k3)",
-        "initial_params": [1, 1, 1]
-}
+        "equation": "(k1 * T * H)",
+        "initial_params": [1]
+    }
 }
