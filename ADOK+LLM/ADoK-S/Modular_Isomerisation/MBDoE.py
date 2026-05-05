@@ -1,0 +1,74 @@
+# Import packages
+import numpy as np
+from scipy.integrate import solve_ivp
+from scipy.optimize import minimize
+#np.random.seed(1998)
+
+# Symbolic regression (SR) model function to solve ODEs defined by the SR models.
+def SR_model(z0, equation, t, t_eval_d):
+    # 'z0' is the initial condition, 'equations' are the model equations, 't' is the time interval,
+    # and 't_eval' are the time points at which to evaluate the solution.
+
+    # Replace species symbols in equations with corresponding state variables.
+    equation = str(equation[0])  # Assuming equation is a list with one string element.
+    equation = equation.replace("NO", "z[0]").replace("Ni", "z[1]").replace("Ox", "z[2]")
+
+    def nest(t, z):
+        # Nested function to evaluate the ODE system.
+        dNOdt = (-1) * eval(equation)
+        dNidt = (1) * eval(equation)
+        dOxdt = (0.5) * eval(equation)
+        dzdt = [dNOdt, dNidt, dOxdt]
+        return dzdt
+
+    # Solve the ODE system using scipy's solve_ivp.
+    sol = solve_ivp(nest, t, z0, method="RK45", t_eval=t_eval_d)  
+    return np.array(sol.y)
+
+def MBDoE(ic, time, sym_model_1, sym_model_2):
+    # Function for Model-Based Design of Experiments (MBDoE).
+    # 'ic' is the initial condition, 'time' is the time points, and 'sym_model_1' and 'sym_model_2' are the models.
+
+    # Solve the ODEs for each model.
+    SR_thing_1 = SR_model(ic, sym_model_1, [0, np.max(time)], list(time))
+    SR_thing_2 = SR_model(ic, sym_model_2, [0, np.max(time)], list(time))
+
+    # Reshape the output and calculate the difference between the two models.
+    difference = -np.sum((SR_thing_1 - SR_thing_2)**2)
+    return difference
+
+def Opt_Rout(multistart, number_parameters, lower_bound, upper_bound, to_opt, time, sym_model_1, sym_model_2):
+    # Function to perform optimization with multiple starting points.
+    # 'multistart' is the number of starting points, and 'number_parameters' is the number of parameters in the model.
+
+    localsol = np.empty([multistart, number_parameters])
+    localval = np.empty([multistart, 1])
+    bounds = [(lower_bound[i], upper_bound[i]) for i in range(len(lower_bound))]
+    
+    for i in range(multistart):
+        # Generate a random initial condition and perform optimization.
+        x0 = np.random.uniform(lower_bound, upper_bound, size=number_parameters)
+        res = minimize(to_opt, x0, args=(time, sym_model_1, sym_model_2), method='L-BFGS-B', bounds=bounds)
+        localsol[i] = res.x
+        localval[i] = res.fun
+
+    # Find the best solution among all starts.
+    minindex = np.argmin(localval)
+    return localval[minindex], localsol[minindex]
+
+# Setting parameters for the optimization routine.
+multistart = 20
+number_parameters = 3
+lower_bound = np.array([0.1, 0.1])
+upper_bound = np.array([10, 10])
+to_opt = MBDoE
+timesteps = 15
+time = np.linspace(0, 10, timesteps)
+
+# Define symbolic models. 
+
+
+
+# Perform optimization to find the best experimental conditions.
+opt_val, opt_param = Opt_Rout(multistart, number_parameters, lower_bound, upper_bound, to_opt, time, sym_model_1, sym_model_2)
+print('Optimal experiment: ', opt_param)

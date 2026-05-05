@@ -61,7 +61,7 @@ def generate_data(experiments, initial_conditions):
         (in_silico_data_with_noise, in_silico_data_no_noise)
         Each is a dictionary with experiment data
     """
-    num_species = 4  # T, H, B, M
+    num_species = 3  # No, Ni, Ox
     noise = [
         np.random.normal(0, NOISE_STD, size=(num_species, TIMESTEPS)) 
         for _ in experiments
