@@ -12,6 +12,7 @@ from config import (
     ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION,
     EXPERIMENTS_TO_RUN,
     BASE_DIR,
+    SHARED_DATA_DIR,
     SPECIES,
     USE_HOLDOUT_VALIDATION_FOR_AIC,
     AIC_VALIDATION_EXPERIMENTS,
@@ -20,7 +21,12 @@ from config import (
     GROUND_TRUTH_RATE_EQUATION,
     GROUND_TRUTH_NUM_PARAMS,
 )
-from data_generation import build_initial_conditions, generate_data
+from data_generation import (
+    build_initial_conditions,
+    generate_data,
+    load_synthetic_data,
+    save_synthetic_data,
+)
 from concentration_models import (
     build_concentration_models,
     compute_derivatives,
@@ -51,17 +57,31 @@ def main():
     # STEP 1: Data generation
     print("STEP 1: Data generation")
     initial_conditions = build_initial_conditions(EXPERIMENTS_TO_RUN)
-    in_silico_data, no_noise_data = generate_data(EXPERIMENTS_TO_RUN, initial_conditions)
-    
-    # Save generated data for later model comparison
-    os.makedirs(f"{BASE_DIR}/Global", exist_ok=True)
-    data_file = f"{BASE_DIR}/Global/synthetic_data_step1.npz"
-    np.savez(
-        data_file,
-        **{k: np.array(v) for k, v in in_silico_data.items()},
-        **{f"no_noise_{k}": np.array(v) for k, v in no_noise_data.items()}
-    )
-    print(f"  ✓ Synthetic data generated and saved to {data_file}\n")
+
+    # Load/save synthetic data from shared directory (common to all iterations)
+    os.makedirs(SHARED_DATA_DIR, exist_ok=True)
+    data_file = f"{SHARED_DATA_DIR}/synthetic_data_step1.npz"
+
+    existing_in_silico_data, existing_no_noise_data = load_synthetic_data(data_file)
+    if existing_in_silico_data:
+        print(f"  ✓ Loaded existing synthetic data from {data_file}")
+    else:
+        print(f"  ✓ No existing synthetic data file found at {data_file}")
+
+    missing_experiments = [exp for exp in EXPERIMENTS_TO_RUN if f"exp_{exp}" not in existing_in_silico_data]
+    if missing_experiments:
+        print(f"  ✓ Generating data for missing experiments: {missing_experiments}")
+        new_in_silico_data, new_no_noise_data = generate_data(missing_experiments, initial_conditions)
+        existing_in_silico_data.update(new_in_silico_data)
+        existing_no_noise_data.update(new_no_noise_data)
+        in_silico_data = existing_in_silico_data
+        no_noise_data = existing_no_noise_data
+        save_synthetic_data(data_file, in_silico_data, no_noise_data)
+        print(f"  ✓ Synthetic data updated and saved to {data_file}\n")
+    else:
+        in_silico_data = existing_in_silico_data
+        no_noise_data = existing_no_noise_data
+        print(f"  ✓ All requested experiments already present in {data_file}\n")
 
     # STEP 2: Symbolic regression for concentration profiles
     print("STEP 2: Symbolic regression for concentration profiles")

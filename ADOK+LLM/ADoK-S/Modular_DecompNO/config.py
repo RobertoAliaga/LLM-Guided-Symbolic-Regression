@@ -26,10 +26,11 @@ ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION = False
 # ============================================================================
 EXPERIMENTS_TO_RUN = [1, 2, 3, 4]
 BASE_DIR = "ADOK+LLM/ADoK-S/Results/DoNO/ExpWithLLM5/It3"
+SHARED_DATA_DIR = "ADOK+LLM/ADoK-S/Results/DoNO/ExpWithLLM5/Shared"
 
 # If enabled, STEP 8 computes AIC only on this hold-out validation set.
 # These ICs are intentionally different from training ICs in ALL_INITIAL_CONDITIONS.
-USE_HOLDOUT_VALIDATION_FOR_AIC = True
+USE_HOLDOUT_VALIDATION_FOR_AIC = False
 AIC_VALIDATION_EXPERIMENTS = [1, 2, 3]
 AIC_VALIDATION_INITIAL_CONDITIONS = {
     "val_ic_1": np.array([5 , 0, 3]),

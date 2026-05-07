@@ -179,7 +179,7 @@ def run_model_evaluation(
     models_dict : dict, optional
         Dictionary of parametric models (alternative to models_file)
     experiments : list, optional
-        List of experiment numbers to evaluate on (default: [1, 2, 3, 4, 5])
+        List of experiment numbers to evaluate on (default: all available in data_file)
     data_file : str, optional
         Path to synthetic data file (default: BASE_DIR/Global/synthetic_data_step1.npz)
     sr_file : str, optional
@@ -217,9 +217,6 @@ def run_model_evaluation(
     # Sin output verbose
     results = run_model_evaluation(models_file="my_models.json", verbose=False)
     """
-    if experiments is None:
-        experiments = [1, 2, 3, 4, 5]
-    
     if data_file is None:
         data_file = f"{BASE_DIR}/Global/synthetic_data_step1.npz"
     
@@ -233,9 +230,13 @@ def run_model_evaluation(
         in_silico_data, no_noise_data = load_synthetic_data(data_file)
         if verbose:
             print(f"\n✓ Loaded synthetic data from {data_file}")
-            print(f"  Experiments available: {[int(k.split('_')[1]) for k in in_silico_data.keys()]}")
+            print(f"  Experiments available: {[int(k.split('_')[1]) for k in in_silico_data.keys() if k.startswith('exp_')]}")
     except FileNotFoundError:
         raise FileNotFoundError(f"Data file not found: {data_file}. Run main.py first to generate synthetic data")
+
+    if experiments is None:
+        # Auto-detect all available experiments from data
+        experiments = sorted([int(k.split('_')[1]) for k in in_silico_data.keys() if k.startswith('exp_')])
     
     # Load parametric models
     if models_file is not None:
@@ -317,7 +318,7 @@ if __name__ == "__main__":
     if len(sys.argv) > 2:
         experiments = [int(x.strip()) for x in sys.argv[2].split(",")]
     else:
-        experiments = [1, 2, 3, 4, 5]
+        experiments = None
     
     # Run evaluation
     run_model_evaluation(models_file=models_file, experiments=experiments)

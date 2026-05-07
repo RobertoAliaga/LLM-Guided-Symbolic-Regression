@@ -24,12 +24,13 @@ ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION = False
 # ============================================================================
 # Experimental Configuration
 # ============================================================================
-EXPERIMENTS_TO_RUN = [1, 2]
-BASE_DIR = "ADOK+LLM/ADoK-S/Results/SI/ExpWithoutLLM1/It1"
+EXPERIMENTS_TO_RUN = [1, 2, 3]
+BASE_DIR = "ADOK+LLM/ADoK-S/Results/SI/ExpWithoutLLM7/It2"
+SHARED_DATA_DIR = "ADOK+LLM/ADoK-S/Results/SI/ExpWithoutLLM7/Shared"
 
 # If enabled, STEP 8 computes AIC only on this hold-out validation set.
 # These ICs are intentionally different from training ICs in ALL_INITIAL_CONDITIONS.
-USE_HOLDOUT_VALIDATION_FOR_AIC = True
+USE_HOLDOUT_VALIDATION_FOR_AIC = False
 AIC_VALIDATION_EXPERIMENTS = [1, 2, 3]
 AIC_VALIDATION_INITIAL_CONDITIONS = {
     "val_ic_1": np.array([2 , 2]),
@@ -39,15 +40,16 @@ AIC_VALIDATION_INITIAL_CONDITIONS = {
 
 # Ground truth model for comparison
 INCLUDE_GROUND_TRUTH_MODEL_IN_AIC = True
-GROUND_TRUTH_RATE_EQUATION = "(k1 * A + k2 * B) / (k3 * A + k4 * B + k5)"
+GROUND_TRUTH_RATE_EQUATION = "(7 * A - 3 * B) / (4 * A + 2 * B + 6)"
 GROUND_TRUTH_NUM_PARAMS = 5
 
 ALL_INITIAL_CONDITIONS = {
     # Original initial conditions for experiments 1-2
     "ic_1": np.array([2 , 0]),
     "ic_2": np.array([10, 1]),
-    
-    # Experiment 1 - Noise 0.1
+    "ic_3": np.array([0.1, 10])
+    # Experiment 4 - Noise 0.1
+
 }
 
 # ============================================================================

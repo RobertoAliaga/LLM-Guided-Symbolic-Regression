@@ -3,6 +3,7 @@ Data generation module.
 Handles synthetic data generation and initial condition setup.
 """
 
+import os
 import numpy as np
 from scipy.integrate import solve_ivp
 
@@ -15,6 +16,35 @@ from config import (
     TIMESTEPS,
 )
 from kinetic_model import kinetic_model
+
+
+def load_synthetic_data(data_file):
+    """Load synthetic data from npz file if present."""
+    if not os.path.exists(data_file):
+        return {}, {}
+
+    data = np.load(data_file, allow_pickle=True)
+    in_silico_data = {}
+    no_noise_data = {}
+
+    for key in data.files:
+        if key.startswith("no_noise_"):
+            name = key.replace("no_noise_", "")
+            no_noise_data[name] = data[key]
+        else:
+            in_silico_data[key] = data[key]
+
+    return in_silico_data, no_noise_data
+
+
+def save_synthetic_data(data_file, in_silico_data, no_noise_data):
+    """Save synthetic in-silico data and no-noise data to an npz file."""
+    os.makedirs(os.path.dirname(data_file), exist_ok=True)
+    np.savez(
+        data_file,
+        **{k: np.array(v) for k, v in in_silico_data.items()},
+        **{f"no_noise_{k}": np.array(v) for k, v in no_noise_data.items()},
+    )
 
 
 def build_initial_conditions(experiments):

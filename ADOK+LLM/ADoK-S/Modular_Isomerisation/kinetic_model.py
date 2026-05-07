@@ -15,12 +15,12 @@ def kinetic_model(t, z):
     t : float
         Time
     z : array-like
-        Concentration state [NO, Ni, Ox]
+        Concentration state [A, B]
     
     Returns:
     --------
     list
-        Derivatives d[T]/dt, d[H]/dt, d[B]/dt, d[M]/dt
+        Derivatives d[A]/dt, d[B]/dt
     """
     k_f = 7
     k_r = 3 
