@@ -5,10 +5,11 @@ Loads data from Step 1, optimizes parametric models, and compares with SR models
 
 import json
 import sys
+import warnings
 import numpy as np
 from scipy.optimize import minimize
 
-from config import SPECIES, STOICH_COEFFS, BASE_DIR
+from config import SPECIES, STOICH_COEFFS, BASE_DIR, SHARED_DATA_DIR
 from evaluation import NLL_kinetics
 from rate_models import simulate_concentrations_from_rate
 
@@ -63,13 +64,17 @@ def optimize_model_parameters(equation, initial_params, in_silico_data, no_noise
             z0 = no_noise_data[exp_key][:, 0]
             
             try:
-                pred_conc = simulate_concentrations_from_rate(
-                    opt_equation, observed_conc, STOICH_COEFFS, initial_condition=z0
-                )
+                with warnings.catch_warnings():
+                    warnings.simplefilter("error", RuntimeWarning)
+                    pred_conc = simulate_concentrations_from_rate(
+                        opt_equation, observed_conc, STOICH_COEFFS, initial_condition=z0
+                    )
+                if np.iscomplexobj(pred_conc) or not np.all(np.isfinite(pred_conc)) or np.any(pred_conc < 0):
+                    return 1e99  # Large penalty for invalid concentrations
                 nll_exp = NLL_kinetics(observed_conc, pred_conc, num_species, observed_conc.shape[1])
                 total_nll += nll_exp
-            except:
-                return 1e99  # Large penalty if simulation fails
+            except Exception:
+                return 1e99  # Large penalty if simulation fails or invalid arithmetic occurs
         
         return total_nll
     
@@ -134,6 +139,69 @@ def evaluate_models(models_dict, in_silico_data, no_noise_data, experiments):
             print(f"✗ Failed: {str(e)}")
     
     return results
+
+
+def evaluate_sr_models(sr_models, in_silico_data, no_noise_data, experiments):
+    """
+    Evaluate SR models by recalculating NLL and AIC on specified experiments.
+    Instead of using pre-computed values from JSON, compute them dynamically.
+    """
+    results = []
+    num_species = len(SPECIES)
+    
+    for sr_model in sr_models:
+        equation = sr_model.get("equation_optimized", "")
+        model_name = f"SR_{sr_model.get('origin_species', 'unknown')}"
+        num_params = int(sr_model.get("num_params", 0))
+        
+        if not equation:
+            print(f"  ✗ {model_name}: No equation found")
+            continue
+        
+        try:
+            # Recalculate NLL on specified experiments
+            total_nll = 0.0
+            for exp in experiments:
+                exp_key = f"exp_{exp}"
+                if exp_key not in in_silico_data:
+                    continue
+                
+                observed_conc = in_silico_data[exp_key]
+                z0 = no_noise_data[exp_key][:, 0]
+                
+                try:
+                    pred_conc = simulate_concentrations_from_rate(
+                        equation, observed_conc, STOICH_COEFFS, initial_condition=z0
+                    )
+                    if np.iscomplexobj(pred_conc) or np.any(pred_conc < 0):
+                        total_nll = 1e99
+                        break
+                    nll_exp = NLL_kinetics(observed_conc, pred_conc, num_species, observed_conc.shape[1])
+                    total_nll += nll_exp
+                except:
+                    total_nll = 1e99
+                    break
+            
+            # Calculate AIC
+            nll = total_nll
+            aic = 2 * nll + 2 * num_params
+            
+            results.append({
+                "model_name": model_name,
+                "equation": equation,
+                "optimized_equation": equation,
+                "optimized_params": sr_model.get("parameters", []),
+                "num_params": num_params,
+                "nll": float(nll),
+                "aic": float(aic),
+                "type": "SR",
+            })
+        except Exception as e:
+            print(f"  ✗ {model_name}: Error evaluating: {e}")
+            continue
+    
+    return results
+
 
 
 def add_sr_models(results, sr_models):
@@ -218,7 +286,7 @@ def run_model_evaluation(
     results = run_model_evaluation(models_file="my_models.json", verbose=False)
     """
     if data_file is None:
-        data_file = f"{BASE_DIR}/Global/synthetic_data_step1.npz"
+        data_file = f"{SHARED_DATA_DIR}/synthetic_data_step1.npz"
     
     if verbose:
         print("\n" + "="*70)
@@ -266,12 +334,13 @@ def run_model_evaluation(
             sr_file = f"{BASE_DIR}/Global/best_rate_models_all_experiments.json"
     
     if verbose:
-        print("\nLoading SR models...")
+        print("\nEvaluating SR models on selected experiments...")
     sr_models = load_sr_models(sr_file)
     if sr_models:
         if verbose:
             print(f"✓ Loaded {len(sr_models)} SR models")
-        add_sr_models(results, sr_models)
+        sr_results = evaluate_sr_models(sr_models, in_silico_data, no_noise_data, experiments)
+        results.extend(sr_results)
     elif verbose:
         print("⚠ No SR models found")
     
@@ -321,4 +390,4 @@ if __name__ == "__main__":
         experiments = None
     
     # Run evaluation
-    run_model_evaluation(models_file=models_file, experiments=experiments)
+    run_model_evaluation(models_file=models_file, experiments=[1,2,3,4,5,6,7])

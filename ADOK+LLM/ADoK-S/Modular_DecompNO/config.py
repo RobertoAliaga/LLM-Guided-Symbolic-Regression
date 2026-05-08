@@ -24,9 +24,9 @@ ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION = False
 # ============================================================================
 # Experimental Configuration
 # ============================================================================
-EXPERIMENTS_TO_RUN = [1, 2, 3, 4]
-BASE_DIR = "ADOK+LLM/ADoK-S/Results/DoNO/ExpWithLLM5/It3"
-SHARED_DATA_DIR = "ADOK+LLM/ADoK-S/Results/DoNO/ExpWithLLM5/Shared"
+EXPERIMENTS_TO_RUN = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+BASE_DIR = "ADOK+LLM/ADoK-S/Results/DoNO/ExpWithoutLLM6/It8"
+SHARED_DATA_DIR = "ADOK+LLM/ADoK-S/Results/DoNO/ExpWithoutLLM6/Shared"
 
 # If enabled, STEP 8 computes AIC only on this hold-out validation set.
 # These ICs are intentionally different from training ICs in ALL_INITIAL_CONDITIONS.
@@ -47,10 +47,40 @@ ALL_INITIAL_CONDITIONS = {
     # Original initial conditions for experiments 1-2
     "ic_1": np.array([5 , 0, 0]),
     "ic_2": np.array([10, 0, 0]),
+
+    # Exp1 without LLM
+    # "ic_3": np.array([7.42023738, 0.23111766, 1.40294691]),
+    # "ic_4": np.array([8.21714988, 1.49887934, 1.96876985]),
+    # "ic_5": np.array([10, 1.50833143,  3]),
+    # "ic_6": np.array([5, 0.32681386, 3]),
+    # "ic_7": np.array([7.60101434, 0.20659021, 1.10119865]),
+    # "ic_8": np.array([9.16316274, 1.90759555, 0.39306052]),
+    # "ic_9": np.array([5, 0.1027252, 1.66747213]),
+    # "ic_10": np.array([5, 0.1, 0.1]),
+    # "ic_11": np.array([10, 2, 2.64250138]),
+    # "ic_12": np.array([0.1, 0.1, 2.21959392])
+
+    # Exp2 without LLM
+    # "ic_3": np.array([1.42843101, 2, 2.19314996]),
+    # "ic_4": np.array([6.66201604, 0.1, 0.1]),
+    # "ic_5": np.array([2.13899164, 1.63011814, 1.49502048])
+
+    # Exp5 without LLM
+    #"ic_3": np.array([0.1, 0.1, 0.1]),
+    #"ic_4": np.array([1.15203002, 1.46617865, 0.31288874]),
+    #"ic_5": np.array([10, 2, 0.94897204]),
+    #"ic_6": np.array([2.41087487, 0.10626278, 2.2762377]),
+    #"ic_7": np.array([10, 0.10101109,  2.37115026]),
+    #"ic_8": np.array([2.30189303, 0.21088364, 1.94769963])
     
-    # Experiment 5 - Noise 0.1
-    "ic_3": np.array([0.1, 0.1, 0.40544484]),
-    "ic_4": np.array([10, 0.1, 0.1])
+    # Exp6 without LLM
+    "ic_3": np.array([3.57497337, 2, 0.1]),
+    "ic_4": np.array([10, 0.11191958, 3]),
+    "ic_5": np.array([0.1, 1.09333477, 0.1]),
+    "ic_6": np.array([1.32260061, 0.10000045, 1.46531223]),
+    "ic_7": np.array([10, 2, 0.13061023]),
+    "ic_8": np.array([0.1, 0.1, 0.88962045]),
+    "ic_9": np.array([10, 2, 0.1])
 }
 
 # ============================================================================
