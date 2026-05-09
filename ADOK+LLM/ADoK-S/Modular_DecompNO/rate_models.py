@@ -96,7 +96,7 @@ def evaluate_rate_equation(equation_str, concentration_data):
     equation_str : str
         Rate equation string
     concentration_data : array-like
-        Concentration data [N, 3] where columns are [NO, Ni, Ox]
+        Concentration data [N, len(SPECIES)] where columns correspond to SPECIES
     
     Returns:
     --------
@@ -106,8 +106,11 @@ def evaluate_rate_equation(equation_str, concentration_data):
     predictions = np.zeros(concentration_data.shape[0])
 
     for i in range(concentration_data.shape[0]):
-        T, H, B, M = concentration_data[i, :]
-        eq_eval = (equation_str.replace("NO", str(NO)).replace("Ni", str(Ni)).replace("Ox", str(Ox)))
+        # Unpack concentrations according to SPECIES
+        conc_values = concentration_data[i, :]
+        eq_eval = equation_str
+        for j, spec in enumerate(SPECIES):
+            eq_eval = eq_eval.replace(spec, str(conc_values[j]))
         try:
             with np.errstate(over="ignore", invalid="ignore"):
                 predictions[i] = eval(eq_eval)
