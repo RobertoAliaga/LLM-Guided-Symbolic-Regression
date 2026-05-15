@@ -22,14 +22,24 @@ def kinetic_model(t, z):
     list
         Derivatives d[B]/dt, d[S]/dt, d[P]/dt
     """
-    k_1 = 2
-    k_2 = 9
-    k_3 = 5
+
+    B = z[0]
+    S = z[1]
+    P = z[2]
+
+    phi_max = 1
+    k_s = 1
+    k_phi = 1
+    Y_BS = 1
+    Y_PS = 1
+
+    phi = phi_max * S/(k_s + S) * (1 - B/(k_phi + B))
+    sigma = -1/Y_BS * phi
+    pi = Y_PS/Y_BS * phi
     
-    dBdt = (-1) * ((k_1 * z[1] * z[0]) / (1 + k_2 * z[2] + k_3 * z[0]))
-    dSdt = (-1) * ((k_1 * z[1] * z[0]) / (1 + k_2 * z[2] + k_3 * z[0]))
-    dBdt = ((k_1 * z[1] * z[0]) / (1 + k_2 * z[2] + k_3 * z[0]))
-    dMdt = ((k_1 * z[1] * z[0]) / (1 + k_2 * z[2] + k_3 * z[0]))
+    dBdt = phi * B
+    dSdt = sigma * B
+    dPdt = pi * B
     
-    dzdt = [dTdt, dHdt, dBdt, dMdt]
+    dzdt = [dBdt, dSdt, dPdt]
     return dzdt
