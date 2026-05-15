@@ -355,10 +355,9 @@ def save_derivatives(experiments, derivatives_dict):
         derivatives_df = pd.DataFrame(
             {
                 "Time": TIME,
-                "T_derivative": derivatives_exp.get("T", np.full(TIMESTEPS, np.nan)),
-                "H_derivative": derivatives_exp.get("H", np.full(TIMESTEPS, np.nan)),
                 "B_derivative": derivatives_exp.get("B", np.full(TIMESTEPS, np.nan)),
-                "M_derivative": derivatives_exp.get("M", np.full(TIMESTEPS, np.nan)),
+                "S_derivative": derivatives_exp.get("S", np.full(TIMESTEPS, np.nan)),
+                "P_derivative": derivatives_exp.get("P", np.full(TIMESTEPS, np.nan)),
             }
         )
 
@@ -367,10 +366,9 @@ def save_derivatives(experiments, derivatives_dict):
 
         derivatives_json = {
             "Time": TIME.tolist(),
-            "T_derivative": derivatives_exp.get("T", np.full(TIMESTEPS, np.nan)).tolist(),
-            "H_derivative": derivatives_exp.get("H", np.full(TIMESTEPS, np.nan)).tolist(),
             "B_derivative": derivatives_exp.get("B", np.full(TIMESTEPS, np.nan)).tolist(),
-            "M_derivative": derivatives_exp.get("M", np.full(TIMESTEPS, np.nan)).tolist(),
+            "S_derivative": derivatives_exp.get("S", np.full(TIMESTEPS, np.nan)).tolist(),
+            "P_derivative": derivatives_exp.get("P", np.full(TIMESTEPS, np.nan)).tolist(),
         }
 
         derivatives_json_file = f"{output_dir}/estimated_derivatives_Exp{exp_num}.json"

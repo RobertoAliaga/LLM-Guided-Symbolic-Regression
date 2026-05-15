@@ -80,7 +80,7 @@ def run_rate_sr(experiments, in_silico_data, derivatives_dict):
                     output_directory=rate_model_dir,
                 )
 
-                model_rate.fit(X_rate_all, Y_rate_all, variable_names=["T", "H", "B", "M"])
+                model_rate.fit(X_rate_all, Y_rate_all, variable_names=["B", "S", "P"])
                 successful = True
             except Exception as e:
                 attempts += 1
@@ -151,7 +151,7 @@ def simulate_concentrations_from_rate(
 
     def ode_system(t, z):
         try:
-            rate_val = eval(eq_eval, {"np": np}, {"T": z[0], "H": z[1], "B": z[2], "M": z[3]})
+            rate_val = eval(eq_eval, {"np": np}, {"B": z[0], "S": z[1], "P": z[2]})
             if not np.isfinite(rate_val):
                 raise FloatingPointError("Non-finite rate")
         except Exception:
@@ -213,11 +213,14 @@ def SR_model_global(z0, equation_code, t_span, t_eval_d, params=None, timeout_se
         rate = eval(equation_code, {"np": np}, {"z": z, "p": p})
         if not np.isfinite(rate) or abs(rate) > 1e6:
             raise FloatingPointError("Rate exploded")
-        dTdt = (-1) * rate
-        dHdt = (-1) * rate
+        
+        Y_BS = 5
+        Y_PS = 2
+
         dBdt = rate
-        dMdt = rate
-        dzdt = [dTdt, dHdt, dBdt, dMdt]
+        dSdt = -1/Y_BS * rate
+        dPdt = Y_PS/Y_BS * rate
+        dzdt = [dBdt, dSdt, dPdt]
         return dzdt
 
     sol = solve_ivp(
@@ -310,10 +313,9 @@ def optimize_rate_equation_global(equation_str, exp_conc_data, derivatives_dict,
     # Prepare equation for evaluation: replace species with z indices
     equation_for_eval = (
         str(parameterized_eq)
-        .replace("T", "z[0]")
-        .replace("H", "z[1]")
-        .replace("B", "z[2]")
-        .replace("M", "z[3]")
+        .replace("B", "z[0]")
+        .replace("S", "z[1]")
+        .replace("P", "z[2]")
         .replace("exp", "np.exp")
     )
     # Compile equation ONCE for efficiency
