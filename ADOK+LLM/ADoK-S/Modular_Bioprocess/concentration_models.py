@@ -356,7 +356,7 @@ def save_derivatives(experiments, derivatives_dict):
             {
                 "Time": TIME,
                 "B_derivative": derivatives_exp.get("B", np.full(TIMESTEPS, np.nan)),
-                "S_derivative": derivatives_exp.get("S", np.full(TIMESTEPS, np.nan)),
+                "Sub_derivative": derivatives_exp.get("Sub", np.full(TIMESTEPS, np.nan)),
                 "P_derivative": derivatives_exp.get("P", np.full(TIMESTEPS, np.nan)),
             }
         )
@@ -367,7 +367,7 @@ def save_derivatives(experiments, derivatives_dict):
         derivatives_json = {
             "Time": TIME.tolist(),
             "B_derivative": derivatives_exp.get("B", np.full(TIMESTEPS, np.nan)).tolist(),
-            "S_derivative": derivatives_exp.get("S", np.full(TIMESTEPS, np.nan)).tolist(),
+            "Sub_derivative": derivatives_exp.get("Sub", np.full(TIMESTEPS, np.nan)).tolist(),
             "P_derivative": derivatives_exp.get("P", np.full(TIMESTEPS, np.nan)).tolist(),
         }
 

@@ -26,7 +26,7 @@ ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION = False
 # ============================================================================
 EXPERIMENTS_TO_RUN = [1, 2]
 BASE_DIR = "ADOK+LLM/ADoK-S/Results/Bio/ExpWithoutLLM1/It1"
-SHARED_DATA_DIR = "ADOK+LLM/ADoK-S/Results/Bio/ExpWithLLM1/Shared"
+SHARED_DATA_DIR = "ADOK+LLM/ADoK-S/Results/Bio/ExpWithoutLLM1/Shared"
 
 # If enabled, STEP 8 computes AIC only on this hold-out validation set.
 # These ICs are intentionally different from training ICs in ALL_INITIAL_CONDITIONS.
@@ -40,14 +40,13 @@ AIC_VALIDATION_INITIAL_CONDITIONS = {
 
 # Ground truth model for comparison
 INCLUDE_GROUND_TRUTH_MODEL_IN_AIC = True
-GROUND_TRUTH_RATE_EQUATION = "3 * S/(2 + S) * (1 - B/(7 + B)) * B"
+GROUND_TRUTH_RATE_EQUATION = "3 * Sub/(2 + Sub) * (1 - B/(7 + B)) * B"
 GROUND_TRUTH_NUM_PARAMS = 3
 
 ALL_INITIAL_CONDITIONS = {
     # Original initial conditions for experiments 1-5
-    "ic_1": np.array([1, 8, 2]),
-    "ic_2": np.array([5, 8, 0]),
-    "ic_3": np.array([1, 3, 0]),
+    "ic_1": np.array([1, 8, 1]),
+    "ic_2": np.array([0.5, 4, 0]),
     
     # Experiment 1 - Noise 0.1
 
@@ -60,8 +59,8 @@ ALL_INITIAL_CONDITIONS = {
 Y_BS = 5
 Y_PS = 2
 
-SPECIES = ["B", "S", "P"]
-STOICH_COEFFS = {"B": 1, "S": -1/Y_BS, "P": Y_PS/Y_BS}
+SPECIES = ["B", "Sub", "P"]
+STOICH_COEFFS = {"B": 1, "Sub": -1/Y_BS, "P": Y_PS/Y_BS}
 
 # ============================================================================
 # Time Configuration

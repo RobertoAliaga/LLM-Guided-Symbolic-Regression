@@ -80,7 +80,7 @@ def run_rate_sr(experiments, in_silico_data, derivatives_dict):
                     output_directory=rate_model_dir,
                 )
 
-                model_rate.fit(X_rate_all, Y_rate_all, variable_names=["B", "S", "P"])
+                model_rate.fit(X_rate_all, Y_rate_all, variable_names=["B", "Sub", "P"])
                 successful = True
             except Exception as e:
                 attempts += 1
@@ -151,7 +151,7 @@ def simulate_concentrations_from_rate(
 
     def ode_system(t, z):
         try:
-            rate_val = eval(eq_eval, {"np": np}, {"B": z[0], "S": z[1], "P": z[2]})
+            rate_val = eval(eq_eval, {"np": np}, {"B": z[0], "Sub": z[1], "P": z[2]})
             if not np.isfinite(rate_val):
                 raise FloatingPointError("Non-finite rate")
         except Exception:
@@ -314,7 +314,7 @@ def optimize_rate_equation_global(equation_str, exp_conc_data, derivatives_dict,
     equation_for_eval = (
         str(parameterized_eq)
         .replace("B", "z[0]")
-        .replace("S", "z[1]")
+        .replace("Sub", "z[1]")
         .replace("P", "z[2]")
         .replace("exp", "np.exp")
     )

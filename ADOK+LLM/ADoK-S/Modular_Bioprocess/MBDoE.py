@@ -14,7 +14,7 @@ def SR_model(z0, equation, t, t_eval_d):
 
     # Replace species symbols in equations with corresponding state variables.
     equation = str(equation[0])  # Assuming equation is a list with one string element.
-    equation = equation.replace("B", "z[0]").replace("S", "z[1]").replace("P", "z[2]")
+    equation = equation.replace("B", "z[0]").replace("Sub", "z[1]").replace("P", "z[2]")
 
     def nest(t, z):
         # Nested function to evaluate the ODE system.

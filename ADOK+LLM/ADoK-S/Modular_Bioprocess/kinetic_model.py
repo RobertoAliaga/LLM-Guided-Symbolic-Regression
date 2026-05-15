@@ -24,7 +24,7 @@ def kinetic_model(t, z):
     """
 
     B = z[0]
-    S = z[1]
+    Sub = z[1]
     P = z[2]
 
     phi_max = 3
@@ -33,7 +33,7 @@ def kinetic_model(t, z):
     Y_BS = 5
     Y_PS = 2
 
-    phi = phi_max * S/(k_s + S) * (1 - B/(k_phi + B))
+    phi = phi_max * Sub/(k_s + Sub) * (1 - B/(k_phi + B))
     sigma = -1/Y_BS * phi
     pi = Y_PS/Y_BS * phi
     
