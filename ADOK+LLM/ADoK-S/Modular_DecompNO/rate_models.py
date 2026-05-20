@@ -155,7 +155,7 @@ def simulate_concentrations_from_rate(
             if not np.isfinite(rate_val):
                 raise FloatingPointError("Non-finite rate")
         except Exception:
-            rate_val = 1e99
+            rate_val = 1e20
 
         return [stoich_coeffs[spec] * rate_val for spec in SPECIES]
 
@@ -170,16 +170,16 @@ def simulate_concentrations_from_rate(
             T_SPAN,
             z0,
             t_eval=T_EVAL,
-            method="RK45",
+            method="BDF",
             events=timeout_event,
         )
         if solution.status == 1 and (perf_counter() - time_start) >= STEP8_MAX_SOLVE_SECONDS:
-            return np.full_like(observed_concentrations, 1e99, dtype=float)
+            return np.full_like(observed_concentrations, 1e20, dtype=float)
         if (not solution.success) or solution.y.shape != observed_concentrations.shape:
-            return np.full_like(observed_concentrations, 1e99, dtype=float)
+            return np.full_like(observed_concentrations, 1e20, dtype=float)
         return np.clip(solution.y, 0, 1e99)
     except Exception:
-        return np.full_like(observed_concentrations, 1e99, dtype=float)
+        return np.full_like(observed_concentrations, 1e20, dtype=float)
 
 
 def SR_model_global(z0, equation_code, t_span, t_eval_d, params=None, timeout_seconds=STEP7_MAX_SOLVE_SECONDS):

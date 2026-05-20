@@ -22,8 +22,8 @@ def SR_model(z0, equation, t, t_eval_d):
         dzdt = [dTdt, dHdt, dBdt, dMdt]
         return dzdt
 
-    # Solve the ODE system using scipy's solve_ivp.
-    sol = solve_ivp(nest, t, z0, method="RK45", t_eval=t_eval_d)  
+    # Solve the ODE system using scipy's solve_ivp
+    sol = solve_ivp(nest, t, z0, method="BDF", t_eval=t_eval_d)  
     return sol.y
 
 def MBDoE(ic, time, sym_model_1, sym_model_2):
@@ -227,8 +227,29 @@ time = np.linspace(0, 10, timesteps)
 #sym_model_1 = ["H*T/(4.535013024618538*B + 0.015226108930403482*H + 2.5130235123737346*T + 0.477285358725413)"]
 #sym_model_2 = ["H*T/(4.565880439628627*B + 0.070610131186504*H + 2.563165320552436*T)"]
 
-sym_model_1 = ["(-0.018847630947370284*B + 0.23692997347474812*H*T - -0.018275051827566956*T)/(B + 0.6922040123103592*T)"]
-sym_model_2 = ["0.3898653569874057*H*T/(1.8325570277804832*B + T)"]
+#sym_model_1 = ["(-0.018847630947370284*B + 0.23692997347474812*H*T - -0.018275051827566956*T)/(B + 0.6922040123103592*T)"]
+#sym_model_2 = ["0.3898653569874057*H*T/(1.8325570277804832*B + T)"]
+
+# Exp 5 with LLM
+#sym_model_1 = ["T*(-0.04610495428683266*B + 0.24177829358113515*H - -0.13796748502524583*T)/(B + T)"]
+#sym_model_2 = ["-0.042930478535882*B + 0.04163070420516436*H*(-M + T + 3.133378956579291) + 0.09432484800141869*M"]
+
+#sym_model_1 = ["0.35853909875060214*H*T/(1.6000832322356824*B + T)"]
+#sym_model_2 = ["H*T*(-B*(B*(0.0008228503843534867*T + 0.0015609336597108823) - 0.005352721902705457) + 0.06493431873834156)"]
+
+# Exp 6 with LLM
+#sym_model_1 = ["T*(0.08562417*T*(H - 8.481685) + 0.10127902*T - 0.5404436)/(H - 8.481685)"]
+#sym_model_2 = ["-(H - T)*(0.005338822509821364*M - 0.00950602355143588*T*(H - T))*(T + 1.119553143465882) + 0.15951497511189147"]
+
+sym_model_1 = ["0.3522508051554351*H*T/(1.5577435011788987*B + T)"]
+sym_model_2 = ["0.25613646907594373*H*T/(1.4783603332915805*B + T - 1.55329623939342)"]
+
+# Exp 7 with LLM
+#sym_model_1 = ["0.03074859352610506 * (T**0.4193670214752379) * (H**1.6392120395882173)/(T**-0.8035885239908087 + H**-0.4206214448233333)"] #LLM
+#sym_model_2 = ["0.04114713893642842*H*(-M + T + 3.257038361147098) + 0.05186883928937485*M"]
+
+# Exp 8 with LLM
+
 
 # Perform optimization to find the best experimental conditions.
 opt_val, opt_param = Opt_Rout(multistart, number_parameters, lower_bound, upper_bound, to_opt, time, sym_model_1, sym_model_2)

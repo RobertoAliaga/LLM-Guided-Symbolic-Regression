@@ -24,9 +24,9 @@ ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION = False
 # ============================================================================
 # Experimental Configuration
 # ============================================================================
-EXPERIMENTS_TO_RUN = [1, 2]
-BASE_DIR = "ADOK+LLM/ADoK-S/Results/DoNO/ExpWithLLM10/It1"
-SHARED_DATA_DIR = "ADOK+LLM/ADoK-S/Results/DoNO/ExpWithLLM10/Shared"
+EXPERIMENTS_TO_RUN = [1, 2, 3, 4, 5]
+BASE_DIR = "ADOK+LLM/ADoK-S/Results/DoNO/ExpWithLLM15/It4"
+SHARED_DATA_DIR = "ADOK+LLM/ADoK-S/Results/DoNO/ExpWithLLM15/Shared"
 
 # If enabled, STEP 8 computes AIC only on this hold-out validation set.
 # These ICs are intentionally different from training ICs in ALL_INITIAL_CONDITIONS.
@@ -141,7 +141,49 @@ ALL_INITIAL_CONDITIONS = {
     #"ic_8": np.array([0.1, 0.32258901, 0.87640774]),
     #"ic_9": np.array([6.03345626, 2, 3])
 
-    # Exp 6 with LLM
+    # Exp 7 with LLM
+    #"ic_3": np.array([0.1, 0.1, 0.1]),
+    #"ic_4": np.array([10, 0.53269941, 3]),
+    #"ic_5": np.array([1.8738885, 2, 3]),
+    #"ic_6": np.array([10, 2, 0.13327588]) # falta correr
+
+    # Exp 8 with LLM
+    #"ic_3": np.array([0.1, 0.1, 0.1]),
+    #"ic_4": np.array([10, 2, 0.1]),
+    #"ic_5": np.array([2.90038331, 1.03522427, 1.52015803])
+
+    # Exp 9 with LLM
+    #"ic_3": np.array([7.77279215, 2, 3]),
+    #"ic_4": np.array([10, 2, 2.43036388]),
+    #"ic_5": np.array([0.1, 2, 0.24230096]),
+    #"ic_6": np.array([0.13151049, 0.1, 0.1])
+
+    # Exp 10 with LLM
+    #"ic_3": np.array([7.78043344, 2, 3]),
+    #"ic_4": np.array([10, 0.1, 3])
+
+    # Exp 11 with LLM
+    #"ic_3": np.array([0.1, 2, 0.1]),
+    #"ic_4": np.array([0.1, 0.63616815, 0.1]),
+    #"ic_5": np.array([0.25422445, 1.97694651, 0.16793075])
+
+    # Exp 12 with LLM
+    #"ic_3": np.array([10, 2, 3]),
+    #"ic_4": np.array([0.1, 0.1, 2.92787082]),
+    #"ic_5": np.array([10, 0.1, 2.76255883])
+
+    # Exp 13 with LLM
+    #"ic_3": np.array([10, 2, 3]),
+    #"ic_4": np.array([0.1, 0.1, 0.10449111])
+
+    # Exp 14 with LLM
+    #"ic_3": np.array([10, 2, 3]),
+    #"ic_4": np.array([0.1, 0.1, 0.1])
+
+    # Exp 15 with LLM
+    "ic_3": np.array([10, 2, 0.13149927]),
+    "ic_4": np.array([0.1, 0.43365006, 0.74656489]),
+    "ic_5": np.array([0.1, 0.1, 0.61074682])
 }
 
 # ============================================================================

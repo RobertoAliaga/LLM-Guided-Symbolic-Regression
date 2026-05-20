@@ -43,10 +43,25 @@ def load_sr_models(sr_file):
         return []
 
 
-def optimize_model_parameters(equation, initial_params, in_silico_data, no_noise_data, experiments):
-    """Optimize model parameters using L-BFGS-B on all experiments."""
+def optimize_model_parameters(
+    equation,
+    initial_params,
+    in_silico_data,
+    no_noise_data,
+    experiments,
+    n_starts=10,
+    init_range=(0.1, 10),
+    random_seed=None,
+):
+    """Optimize model parameters using L-BFGS-B on all experiments with multistart.
+
+    n_starts: number of random starts (first start will use provided initial_params).
+    init_range: tuple (low, high) for sampling random initial parameter values.
+    random_seed: optional int for reproducibility.
+    """
     num_species = len(SPECIES)
-    
+    rng = np.random.default_rng(random_seed)
+
     def objective(params):
         """Objective: minimize NLL across all experiments."""
         # Replace ? with optimized parameters in equation
@@ -70,31 +85,73 @@ def optimize_model_parameters(equation, initial_params, in_silico_data, no_noise
                         opt_equation, observed_conc, STOICH_COEFFS, initial_condition=z0
                     )
                 if np.iscomplexobj(pred_conc) or not np.all(np.isfinite(pred_conc)) or np.any(pred_conc < 0):
-                    return 1e99  # Large penalty for invalid concentrations
+                    return 1e20  # Large penalty for invalid concentrations
                 nll_exp = NLL_kinetics(observed_conc, pred_conc, num_species, observed_conc.shape[1])
                 total_nll += nll_exp
             except Exception:
-                return 1e99  # Large penalty if simulation fails or invalid arithmetic occurs
+                return 1e20  # Large penalty if simulation fails or invalid arithmetic occurs
         
         return total_nll
     
-    # Optimize parameters
-    result = minimize(
-        objective,
-        initial_params,
-        method="L-BFGS-B",
-        bounds=[(-10, 10) for _ in initial_params],
-        options={"maxfun": 1000}
-    )
-    
-    optimized_params = result.x if result.success else initial_params
-    final_nll = result.fun if result.success else objective(initial_params)
-    
+    best_result = None
+    best_fun = np.inf
+    num_params = len(initial_params)
+    bounds = [(-10, 10) for _ in range(num_params)]
+
+    # Prepare starting points: use provided initial_params first, then random samples
+    starts = []
+    if num_params > 0:
+        starts.append(np.array(initial_params, dtype=float))
+        for _ in range(max(0, n_starts - 1)):
+            starts.append(rng.uniform(init_range[0], init_range[1], size=num_params))
+    else:
+        starts = [np.array([])]
+
+    for idx, x0 in enumerate(starts):
+        try:
+            res = minimize(
+                objective,
+                x0,
+                method="L-BFGS-B",
+                bounds=bounds,
+                options={"maxfun": 1000, "maxiter": 100}
+            )
+        except Exception:
+            # If optimizer crashes, skip this start
+            continue
+
+        fun = res.fun if (hasattr(res, "fun") and np.isfinite(res.fun)) else objective(x0)
+
+        if res.success and fun < best_fun:
+            best_fun = fun
+            best_result = res
+        elif not res.success and fun < best_fun:
+            # keep non-successful result if it's the best so far
+            best_fun = fun
+            best_result = res
+
+    if best_result is None:
+        # fallback to evaluating provided initial params
+        final_nll = objective(initial_params)
+        return np.array(initial_params, dtype=float), final_nll
+
+    optimized_params = best_result.x
+    final_nll = best_result.fun
     return optimized_params, final_nll
 
 
-def evaluate_models(models_dict, in_silico_data, no_noise_data, experiments):
-    """Evaluate parametric models with optimized parameters."""
+def evaluate_models(
+    models_dict,
+    in_silico_data,
+    no_noise_data,
+    experiments,
+    n_starts=10,
+    init_range=(0.1, 10),
+):
+    """Evaluate parametric models with optimized parameters.
+
+    n_starts and init_range are forwarded to the optimizer for multistart.
+    """
     results = []
     num_species = len(SPECIES)
     
@@ -109,10 +166,16 @@ def evaluate_models(models_dict, in_silico_data, no_noise_data, experiments):
         
         try:
             print(f"  Optimizing: {model_name}...", end=" ")
-            
-            # Optimize parameters
+
+            # Optimize parameters (multistart)
             opt_params, nll = optimize_model_parameters(
-                equation, initial_params, in_silico_data, no_noise_data, experiments
+                equation,
+                initial_params,
+                in_silico_data,
+                no_noise_data,
+                experiments,
+                n_starts=n_starts,
+                init_range=init_range,
             )
             
             # Calculate AIC
@@ -174,12 +237,12 @@ def evaluate_sr_models(sr_models, in_silico_data, no_noise_data, experiments):
                         equation, observed_conc, STOICH_COEFFS, initial_condition=z0
                     )
                     if np.iscomplexobj(pred_conc) or np.any(pred_conc < 0):
-                        total_nll = 1e99
+                        total_nll = 1e20
                         break
                     nll_exp = NLL_kinetics(observed_conc, pred_conc, num_species, observed_conc.shape[1])
                     total_nll += nll_exp
                 except:
-                    total_nll = 1e99
+                    total_nll = 1e20
                     break
             
             # Calculate AIC
@@ -214,8 +277,8 @@ def add_sr_models(results, sr_models):
             "optimized_equation": sr_model.get("equation_optimized", ""),
             "optimized_params": sr_model.get("parameters", []),
             "num_params": int(sr_model.get("num_params", 0)),
-            "nll": float(sr_model.get("nll", 1e99)),
-            "aic": float(sr_model.get("aic", 1e99)),
+            "nll": float(sr_model.get("nll", 1e20)),
+            "aic": float(sr_model.get("aic", 1e20)),
             "type": "SR",
         })
 
@@ -226,7 +289,9 @@ def run_model_evaluation(
     experiments=None,
     data_file=None,
     sr_file=None,
-    verbose=True
+    verbose=True,
+    n_starts=10,
+    init_range=(0.1, 10),
 ):
     """
     Run model evaluation with parameter optimization and comparison with SR models.
@@ -322,7 +387,7 @@ def run_model_evaluation(
     # Evaluate parametric models
     if verbose:
         print("Optimizing parametric models:")
-    results = evaluate_models(models, in_silico_data, no_noise_data, experiments)
+    results = evaluate_models(models, in_silico_data, no_noise_data, experiments, n_starts=n_starts, init_range=init_range)
     
     # Add SR models
     if sr_file is None:
@@ -346,7 +411,7 @@ def run_model_evaluation(
     
     # Sort by AIC
     results.sort(key=lambda x: x["aic"])
-    best_aic = results[0]["aic"] if results else 1e99
+    best_aic = results[0]["aic"] if results else 1e20
     
     for i, r in enumerate(results):
         r["rank"] = i + 1
@@ -390,4 +455,4 @@ if __name__ == "__main__":
         experiments = None
     
     # Run evaluation
-    run_model_evaluation(models_file=models_file, experiments=[1,2,3,4,5,6,7])
+    run_model_evaluation(models_file=models_file, experiments=[1,2,3,4])

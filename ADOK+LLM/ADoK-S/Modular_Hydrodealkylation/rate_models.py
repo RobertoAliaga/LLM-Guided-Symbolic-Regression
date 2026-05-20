@@ -170,7 +170,7 @@ def simulate_concentrations_from_rate(
             T_SPAN,
             z0,
             t_eval=T_EVAL,
-            method="RK45",
+            method="BDF",
             events=timeout_event,
         )
         if solution.status == 1 and (perf_counter() - time_start) >= STEP8_MAX_SOLVE_SECONDS:
