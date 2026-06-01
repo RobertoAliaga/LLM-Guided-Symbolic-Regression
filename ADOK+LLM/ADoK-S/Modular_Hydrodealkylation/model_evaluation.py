@@ -50,7 +50,7 @@ def optimize_model_parameters(
     no_noise_data,
     experiments,
     n_starts=3,
-    init_range=(0.0, 5.0),
+    init_range=(0.0, 10.0),
     random_seed=None,
 ):
     """Optimize model parameters using L-BFGS-B on all experiments with multistart.
@@ -146,7 +146,7 @@ def evaluate_models(
     no_noise_data,
     experiments,
     n_starts=3,
-    init_range=(0.0, 5.0),
+    init_range=(0.0, 10.0),
 ):
     """Evaluate parametric models with optimized parameters.
 
@@ -249,7 +249,7 @@ def optimize_model_parameters(
     no_noise_data,
     experiments,
     n_starts=3,
-    init_range=(0.0, 5.0),
+    init_range=(0.0, 10.0),
     random_seed=None,
 ):
     """Optimize model parameters using L-BFGS-B on all experiments with multistart.
@@ -345,7 +345,7 @@ def evaluate_models(
     no_noise_data,
     experiments,
     n_starts=3,
-    init_range=(0.0, 5.0),
+    init_range=(0.0, 10.0),
 ):
     """Evaluate parametric models with optimized parameters.
 
@@ -487,7 +487,7 @@ def run_model_evaluation(
     include_ground_truth=None,
     verbose=True,
     n_starts=3,
-    init_range=(0.0, 5.0),
+    init_range=(0.0, 10.0),
 ):
     """
     Run model evaluation with parameter optimization and comparison with SR models.
@@ -650,4 +650,4 @@ if __name__ == "__main__":
         experiments = None
     
     # Run evaluation
-    run_model_evaluation(models_file=models_file, experiments=[1,2,3])
+    run_model_evaluation(models_file=models_file, experiments=[1,2,3,4,5])
