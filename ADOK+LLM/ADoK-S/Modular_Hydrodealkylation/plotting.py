@@ -57,6 +57,6 @@ def plot_final_best_rate_model(experiments, in_silico_data, no_noise_data, best_
         ax.grid(alpha=0.5)
         ax.legend(loc="upper right", fontsize=15)
 
-        file_path = f"{BASE_DIR}/Experiment_{exp_num}_Final_Model_Hydro{file_suffix}.png"
+        file_path = f"{BASE_DIR}/Experiment_{exp_num}_Final_Model_Isomerisation{file_suffix}.png"
         plt.savefig(file_path, dpi=600, bbox_inches="tight")
         plt.close(fig)

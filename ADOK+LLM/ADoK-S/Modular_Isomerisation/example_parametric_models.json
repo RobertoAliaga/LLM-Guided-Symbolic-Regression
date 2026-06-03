@@ -1,10 +1,22 @@
 {
     "candidate_1": {
-        "equation": "k1 * (NO**k2) * (Ni**k3)",
-        "initial_params": [1, 1, 1]
+        "equation": "k1*A/(k2+A)",
+        "initial_params": [1, 1]
     },
     "candidate_2": {
-        "equation": "k1 * (NO**k2) * (1 + k3 * Ni)**k4",
-        "initial_params": [1, 1, 1, 1]
+        "equation": "k1*A/(k2 + B)",
+        "initial_params": [1, 1]
+    },
+    "candidate_3": {
+        "equation": "k1*A*(1-k2*B/A)",
+        "initial_params": [1, 1]
+    },
+    "candidate_4": {
+        "equation": "k1*A/(1+k2*A+k3*B)",
+        "initial_params": [1,1,1]
+    },
+    "candidate_5": {
+        "equation": "k1*A - k2*B/(1+k3*A)",
+        "initial_params": [1,1,1]
     }
 }
