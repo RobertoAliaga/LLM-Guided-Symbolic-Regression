@@ -27,7 +27,7 @@ def kinetic_model(t, z):
     Sub = z[1]
     P = z[2]
 
-    phi_max = 3
+    phi_max = 0.5
     k_s = 2
     k_phi = 7
     Y_BS = 5

@@ -170,7 +170,7 @@ def simulate_concentrations_from_rate(
             T_SPAN,
             z0,
             t_eval=T_EVAL,
-            method="RK45",
+            method="BDF",
             events=timeout_event,
         )
         if solution.status == 1 and (perf_counter() - time_start) >= STEP8_MAX_SOLVE_SECONDS:
@@ -227,7 +227,7 @@ def SR_model_global(z0, equation_code, t_span, t_eval_d, params=None, timeout_se
         nest,
         t_span,
         z0,
-        method="RK45",
+        method="BDF",
         t_eval=t_eval_d,
         events=timeout_event,
         rtol=1e-3,
