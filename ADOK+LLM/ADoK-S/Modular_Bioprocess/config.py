@@ -24,9 +24,9 @@ ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION = False
 # ============================================================================
 # Experimental Configuration
 # ============================================================================
-EXPERIMENTS_TO_RUN = [1, 2]
-BASE_DIR = "ADOK+LLM/ADoK-S/Results/Bio/ExpWithLLM6/It1"
-SHARED_DATA_DIR = "ADOK+LLM/ADoK-S/Results/Bio/ExpWithLLM6/Shared"
+EXPERIMENTS_TO_RUN = [1, 2, 3, 4]
+BASE_DIR = "ADOK+LLM/ADoK-S/Results/Bio/ExpWithLLM2ok/It3"
+SHARED_DATA_DIR = "ADOK+LLM/ADoK-S/Results/Bio/ExpWithLLM2ok/Shared"
 
 # If enabled, STEP 8 computes AIC only on this hold-out validation set.
 # These ICs are intentionally different from training ICs in ALL_INITIAL_CONDITIONS.
