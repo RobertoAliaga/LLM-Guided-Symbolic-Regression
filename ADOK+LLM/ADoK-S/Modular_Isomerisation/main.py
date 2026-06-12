@@ -5,8 +5,7 @@ model building, parameter optimization, and evaluation.
 """
 
 import json
-import os
-import numpy as np
+import osimport timeimport numpy as np
 
 from config import (
     ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION,
@@ -54,7 +53,11 @@ def main():
     8. Rate model AIC calculation and ranking
     """
     
+    # Start overall timer
+    overall_start = time.time()
+    
     # STEP 1: Data generation
+    step1_start = time.time()
     print("STEP 1: Data generation")
     initial_conditions = build_initial_conditions(EXPERIMENTS_TO_RUN)
 
@@ -83,12 +86,20 @@ def main():
         no_noise_data = existing_no_noise_data
         print(f"  ✓ All requested experiments already present in {data_file}\n")
 
+    step1_elapsed = time.time() - step1_start
+    print(f"  ⏱ STEP 1 took {step1_elapsed:.2f}s\n")
+
     # STEP 2: Symbolic regression for concentration profiles
+    step2_start = time.time()
     print("STEP 2: Symbolic regression for concentration profiles")
     run_concentration_sr(EXPERIMENTS_TO_RUN, in_silico_data)
     print("  ✓ Concentration SR complete\n")
 
+    step2_elapsed = time.time() - step2_start
+    print(f"  ⏱ STEP 2 took {step2_elapsed:.2f}s\n")
+
     # STEP 3: Concentration-model parameter optimization
+    step3_start = time.time()
     print(
         "STEP 3: Concentration-model parameter optimization "
         f"({'ON' if ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION else 'OFF'})"
@@ -101,7 +112,11 @@ def main():
     save_concentration_models(EXPERIMENTS_TO_RUN, optimized_concentrations)
     print("  ✓ Concentration models built and saved\n")
 
+    step3_elapsed = time.time() - step3_start
+    print(f"  ⏱ STEP 3 took {step3_elapsed:.2f}s\n")
+
     # STEP 4: Model comparison per experiment/species (AIC)
+    step4_start = time.time()
     print("STEP 4: Model comparison per experiment/species (AIC)")
     for exp_num in EXPERIMENTS_TO_RUN:
         exp_key = f"exp_{exp_num}"
@@ -113,18 +128,30 @@ def main():
                 )
     print()
 
+    step4_elapsed = time.time() - step4_start
+    print(f"  ⏱ STEP 4 took {step4_elapsed:.2f}s\n")
+
     # STEP 5: Numerical derivatives for best concentration models
+    step5_start = time.time()
     print("STEP 5: Numerical derivatives for best concentration models")
     derivatives_dict = compute_derivatives(EXPERIMENTS_TO_RUN, best_model_conc)
     save_derivatives(EXPERIMENTS_TO_RUN, derivatives_dict)
     print("  ✓ Derivatives computed and saved\n")
 
+    step5_elapsed = time.time() - step5_start
+    print(f"  ⏱ STEP 5 took {step5_elapsed:.2f}s\n")
+
     # STEP 6: Symbolic regression for rates (global concatenated data)
+    step6_start = time.time()
     print("STEP 6: Symbolic regression for rates (global concatenated data)")
     run_rate_sr(EXPERIMENTS_TO_RUN, in_silico_data, derivatives_dict)
     print("  ✓ Rate SR complete\n")
 
+    step6_elapsed = time.time() - step6_start
+    print(f"  ⏱ STEP 6 took {step6_elapsed:.2f}s\n")
+
     # STEP 7: Load SR rate models (global per species) with parameter optimization
+    step7_start = time.time()
     print("STEP 7: Load SR rate models (global per species) with parameter optimization")
     rate_models = build_rate_models(
         EXPERIMENTS_TO_RUN,
@@ -135,7 +162,11 @@ def main():
     )
     print("  ✓ Rate models built with optimized parameters\n")
 
+    step7_elapsed = time.time() - step7_start
+    print(f"  ⏱ STEP 7 took {step7_elapsed:.2f}s\n")
+
     # STEP 8: AIC calculation and model ranking via ODE integration (variance per species)
+    step8_start = time.time()
     if USE_HOLDOUT_VALIDATION_FOR_AIC:
         print(
             "STEP 8: AIC calculation and model ranking on hold-out validation ICs "
@@ -177,6 +208,9 @@ def main():
     )
     print("  ✓ Models ranked by AIC\n")
 
+    step8_elapsed = time.time() - step8_start
+    print(f"  ⏱ STEP 8 took {step8_elapsed:.2f}s\n")
+
     # Save results
     print("Saving results...")
     os.makedirs(f"{BASE_DIR}/Global", exist_ok=True)
@@ -211,6 +245,38 @@ def main():
     print("="*70)
     print("WORKFLOW COMPLETE")
     print("="*70)
+    
+    # Print and save timing summary
+    overall_elapsed = time.time() - overall_start
+    
+    timing_lines = [
+        "\n⏱ TIMING SUMMARY",
+        "="*70,
+        f"  STEP 1 (Data generation):                    {step1_elapsed:7.2f}s",
+        f"  STEP 2 (Concentration SR):                   {step2_elapsed:7.2f}s",
+        f"  STEP 3 (Concentration optimization):          {step3_elapsed:7.2f}s",
+        f"  STEP 4 (Model comparison):                   {step4_elapsed:7.2f}s",
+        f"  STEP 5 (Numerical derivatives):              {step5_elapsed:7.2f}s",
+        f"  STEP 6 (Rate SR):                            {step6_elapsed:7.2f}s",
+        f"  STEP 7 (Rate model optimization):            {step7_elapsed:7.2f}s",
+        f"  STEP 8 (AIC calculation):                    {step8_elapsed:7.2f}s",
+        "-"*70,
+        f"  TOTAL:                                       {overall_elapsed:7.2f}s",
+        "="*70 + "\n"
+    ]
+    
+    # Print to console
+    for line in timing_lines:
+        print(line)
+    
+    # Save to file
+    timing_log_path = f"{BASE_DIR}/Global/timing_log.txt"
+    try:
+        with open(timing_log_path, "w") as f:
+            f.write("\n".join(timing_lines))
+        print(f"✓ Timing summary saved to: {timing_log_path}")
+    except Exception as e:
+        print(f"⚠ Warning: Could not save timing log: {e}")
 
 
 if __name__ == "__main__":
