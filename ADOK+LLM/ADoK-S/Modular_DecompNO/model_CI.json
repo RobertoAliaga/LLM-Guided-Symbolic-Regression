@@ -1,12 +1,7 @@
 {
-    "final_candidate_DoNO_ExpWithoutLLM6": {
-        "equation": "NO*(k1*NO - k2*Ni - k3)/(NO + k4)",
-        "param_values": [
-            0.4045905560663929,
-            0.0016277630854435613,
-            0.019506144319006425,
-            0.1325445115120752
-        ],
-        "param_names": ["k1", "k2", "k3", "k4"]
+    "final_candidate_DoNO_ExpWithLLM16": {
+        "equation": "k1*NO/(k2/NO + 1)",
+        "param_values": [0.4083015840602941, 0.23199998844974482],
+        "param_names": ["k1", "k2"]
     }
 }
