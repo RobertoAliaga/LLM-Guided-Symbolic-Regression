@@ -24,9 +24,9 @@ ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION = False
 # ============================================================================
 # Experimental Configuration
 # ============================================================================
-EXPERIMENTS_TO_RUN = [1, 2, 3, 4]
-BASE_DIR = "ADOK+LLM/ADoK-S/Results/SI/ExpWithLLM1/It3"
-SHARED_DATA_DIR = "ADOK+LLM/ADoK-S/Results/SI/ExpWithLLM1/Shared"
+EXPERIMENTS_TO_RUN = [1, 2]
+BASE_DIR = "ADOK+LLM/ADoK-S/Results/SI/ExpWithLLM5/It1"
+SHARED_DATA_DIR = "ADOK+LLM/ADoK-S/Results/SI/ExpWithLLM5/Shared"
 
 # If enabled, STEP 8 computes AIC only on this hold-out validation set.
 # These ICs are intentionally different from training ICs in ALL_INITIAL_CONDITIONS.
@@ -37,6 +37,7 @@ AIC_VALIDATION_INITIAL_CONDITIONS = {
     "val_ic_2": np.array([10, 2]),
     "val_ic_3": np.array([10, 0]),
 }
+VALIDATION_DIR = "ADOK+LLM/ADoK-S/Results/SI/Validation"
 
 # Ground truth model for comparison
 INCLUDE_GROUND_TRUTH_MODEL_IN_AIC = True
@@ -51,13 +52,29 @@ ALL_INITIAL_CONDITIONS = {
     # Experiment 4 - Noise 0.1
 
     # Experiment 1 with LLM
-    "ic_3": np.array([0.1, 10]),
-    "ic_4": np.array([10, 7.74196499])
+    #"ic_3": np.array([0.1, 10]),
+    #"ic_4": np.array([10, 7.74196499])
 
     # Experiment 2 with LLM
     #"ic_3": np.array([0.1, 10])
 
     # Experiment 3 with LLM
+    #"ic_3": np.array([0.1, 10])
+
+    # Experiment 4 without LLM
+    #"ic_3": np.array([0.1, 10])
+
+    # Experiment 5 without LLM
+    #"ic_3": np.array([0.1, 0.16914882]),
+    #"ic_4": np.array([0.1, 3.77764198]),
+    #"ic_5": np.array([8.78510725, 10])
+
+    # Experiment 6 without LLM
+    #"ic_3": np.array([0.1, 10]),
+    #"ic_4": np.array([0.1, 1.97272418]),
+    #"ic_5": np.array([10, 10])
+
+    # Experiment 7 without LLM
     #"ic_3": np.array([0.1, 10])
 
 }

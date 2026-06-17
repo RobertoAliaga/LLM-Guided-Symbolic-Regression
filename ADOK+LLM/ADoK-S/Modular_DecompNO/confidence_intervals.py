@@ -825,7 +825,7 @@ if __name__ == "__main__":
     
     # Try to find data directory (Change every time)
     data_dirs = [
-        current_dir / "../Results/DoNO/ExpWithLLM11/Shared",
+        current_dir / "../Results/DoNO/ExpWithoutLLM6/Shared",
     ]
     
     shared_data_dir = None
@@ -858,7 +858,7 @@ if __name__ == "__main__":
         sys.exit(1)
     
     output_dir = current_dir / "CI_Results"
-    experiments = [1, 2, 3]
+    experiments = [1, 2,3,4,5,6,7,8,9]
     
     print(f"📁 Models: {models_file}")
     print(f"📁 Data: {shared_data_dir}")

@@ -1,11 +1,12 @@
 {
-    "final_candidate_HoT_ExpWithLLM9": {
-        "equation": "H*T/(k1*B + k2*T - k3)",
+    "final_candidate_DoNO_ExpWithoutLLM6": {
+        "equation": "NO*(k1*NO - k2*Ni - k3)/(NO + k4)",
         "param_values": [
-            4.502903149093643,
-            2.5488243459800626,
-            -0.5542577099096926
+            0.4045905560663929,
+            0.0016277630854435613,
+            0.019506144319006425,
+            0.1325445115120752
         ],
-        "param_names": ["k1", "k2", "k3"]
+        "param_names": ["k1", "k2", "k3", "k4"]
     }
 }

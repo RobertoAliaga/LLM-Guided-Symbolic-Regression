@@ -24,9 +24,9 @@ ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION = False
 # ============================================================================
 # Experimental Configuration
 # ============================================================================
-EXPERIMENTS_TO_RUN = [1, 2, 3, 4, 5]
-BASE_DIR = "ADOK+LLM/ADoK-S/Results/DoNO/ExpWithLLM15/It4"
-SHARED_DATA_DIR = "ADOK+LLM/ADoK-S/Results/DoNO/ExpWithLLM15/Shared"
+EXPERIMENTS_TO_RUN = [1, 2,3,4,5,6,7,8,9]
+BASE_DIR = "ADOK+LLM/ADoK-S/Results/DoNO/ExpWithoutLLM6/It8"
+SHARED_DATA_DIR = "ADOK+LLM/ADoK-S/Results/DoNO/ExpWithoutLLM6/Shared"
 
 # If enabled, STEP 8 computes AIC only on this hold-out validation set.
 # These ICs are intentionally different from training ICs in ALL_INITIAL_CONDITIONS.
@@ -37,6 +37,7 @@ AIC_VALIDATION_INITIAL_CONDITIONS = {
     "val_ic_2": np.array([0 , 2, 3]),
     "val_ic_3": np.array([5 , 2, 0]),
 }
+VALIDATION_DIR = "ADOK+LLM/ADoK-S/Results/DoNO/Validation"
 
 # Ground truth model for comparison
 INCLUDE_GROUND_TRUTH_MODEL_IN_AIC = True
@@ -181,9 +182,9 @@ ALL_INITIAL_CONDITIONS = {
     #"ic_4": np.array([0.1, 0.1, 0.1])
 
     # Exp 15 with LLM
-    "ic_3": np.array([10, 2, 0.13149927]),
-    "ic_4": np.array([0.1, 0.43365006, 0.74656489]),
-    "ic_5": np.array([0.1, 0.1, 0.61074682])
+    #"ic_3": np.array([10, 2, 0.13149927]),
+    #"ic_4": np.array([0.1, 0.43365006, 0.74656489]),
+    #"ic_5": np.array([0.1, 0.1, 0.61074682])
 }
 
 # ============================================================================

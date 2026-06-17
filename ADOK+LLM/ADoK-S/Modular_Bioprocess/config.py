@@ -37,6 +37,7 @@ AIC_VALIDATION_INITIAL_CONDITIONS = {
     #"val_ic_2": np.array([1, 8, 2, 0.5]),
     #"val_ic_3": np.array([5, 3, 0, 0.5]),
 }
+VALIDATION_DIR = "ADOK+LLM/ADoK-S/Results/Bio/Validation"
 
 # Ground truth model for comparison
 INCLUDE_GROUND_TRUTH_MODEL_IN_AIC = True

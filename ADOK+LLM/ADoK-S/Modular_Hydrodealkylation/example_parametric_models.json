@@ -1,7 +1,7 @@
 {
-    "candidate_1": {
-        "equation": "k1*T*H/(1 + k2*B + k3*T)",
-        "initial_params": [0.1, 0.1, 0.1]
+    "candidate_2": {
+        "equation": "k1*T*H/(k2 + B + k3*T)",
+        "initial_params": [0.22,0.11,0.55]
     }
 }
 

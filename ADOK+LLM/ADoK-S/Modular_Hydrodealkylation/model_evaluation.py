@@ -650,4 +650,4 @@ if __name__ == "__main__":
         experiments = None
     
     # Run evaluation
-    run_model_evaluation(models_file=models_file, experiments=[1,2,3,4,5])
+    run_model_evaluation(models_file=models_file, experiments=[1,2,3,4,5,6])
