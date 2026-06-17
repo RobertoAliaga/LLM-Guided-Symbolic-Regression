@@ -440,19 +440,26 @@ def run_model_evaluation(
 
 if __name__ == "__main__":
     import os
+    import time
+
     # Default models file - change this line to use a different JSON file
     default_models_file = os.path.join(os.path.dirname(__file__), "example_parametric_models.json")
-    
+
     if len(sys.argv) < 2:
         models_file = default_models_file
     else:
         models_file = sys.argv[1]
-    
+
     # Get experiments (default: 1-5)
     if len(sys.argv) > 2:
         experiments = [int(x.strip()) for x in sys.argv[2].split(",")]
     else:
         experiments = None
-    
+
+    start_time = time.perf_counter()
+
     # Run evaluation
     run_model_evaluation(models_file=models_file, experiments=[1,2])
+
+    elapsed_time = time.perf_counter() - start_time
+    print(f"\nElapsed time: {elapsed_time:.2f} s")
