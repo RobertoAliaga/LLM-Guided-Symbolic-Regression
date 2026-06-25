@@ -1,0 +1,11 @@
+Model,Variable,Subset,MAE,MSE,RMSE,R²,N_Points
+final_candidate_HoT_ExpWithLLM1,A,ALL,0.092004,0.013868,0.117764,0.997830,3600
+final_candidate_HoT_ExpWithLLM1,A,validation_border,0.082789,0.011351,0.106539,0.998195,900
+final_candidate_HoT_ExpWithLLM1,A,validation_inside,0.094181,0.014081,0.118664,0.996260,900
+final_candidate_HoT_ExpWithLLM1,A,validation_outside,0.095449,0.015075,0.122778,0.996711,900
+final_candidate_HoT_ExpWithLLM1,A,validation_outside50,0.095596,0.014967,0.122339,0.998630,900
+final_candidate_HoT_ExpWithLLM1,B,ALL,0.096115,0.015083,0.122813,0.997925,3600
+final_candidate_HoT_ExpWithLLM1,B,validation_border,0.096260,0.014967,0.122342,0.998321,900
+final_candidate_HoT_ExpWithLLM1,B,validation_inside,0.103095,0.016913,0.130051,0.997624,900
+final_candidate_HoT_ExpWithLLM1,B,validation_outside,0.094123,0.015168,0.123158,0.997549,900
+final_candidate_HoT_ExpWithLLM1,B,validation_outside50,0.090981,0.013283,0.115253,0.998061,900
