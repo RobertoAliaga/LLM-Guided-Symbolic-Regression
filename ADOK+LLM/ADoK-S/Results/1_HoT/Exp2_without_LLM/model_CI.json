@@ -1,0 +1,11 @@
+{
+    "final_candidate_HoT_Exp2_without_LLM": {
+        "equation": "k1*H*T/(k2*B + T + k3)",
+        "param_values": [
+            0.4163076476589975,
+            1.7766250641694177,
+            0.5125292407136376
+        ],
+        "param_names": ["k1", "k2", "k3"]
+    }
+}
