@@ -20,11 +20,15 @@ def top5_rate_models(json_path):
     Returns:
         List of top 5 rate models (first five entries in JSON order)
     """
+    keys = ["equation", "equation_param", "nll", "num_params", "aic"]
+    
     with open(json_path, 'r') as f:
         results = json.load(f)
     
     # JSON is already sorted; keep original order and return first five
-    return results[:5]
+    top5 = results[:5]
+
+    return [{k: model.get(k) for k in keys} for model in top5]
 
 
 #################### LLM CALLING ####################
@@ -48,7 +52,7 @@ generation_config = GenerationConfig.from_pretrained(model_name,
                                                      top_k=20,
                                                      top_p=0.95,
                                                      min_p=0,
-                                                     max_new_tokens=3000,
+                                                     max_new_tokens=4000,
                                                      repetition_penalty=1.2,
                                                      pad_token_id=tokenizer.eos_token_id
 )
@@ -56,7 +60,7 @@ generation_config = GenerationConfig.from_pretrained(model_name,
 # Function ANALYZE_KINETIC_MODEL
 # Goal: to analyze the best kinetic equations proposed by Symbolic Regression.
 def analyze_kinetic_model(info, generation_config):
-    prompt = f""" You are an expert in chemical reaction kinetics. Your job is to analyze kinetic equations for a given global reaction.
+    prompt = f""" You are an expert in (bio)chemical reaction kinetics. Your job is to analyze kinetic equations for a given global reaction.
 
     * INSTRUCTIONS:
 
@@ -68,8 +72,9 @@ def analyze_kinetic_model(info, generation_config):
     * TASK:
     - Explain why these kinetic equations could be plausible for their global reaction.
     - Your answer should also include the kinetic equations and their AIC value.
-    - Consider the experimental conditions and the chemical nature of the reactants and products in your analysis.
+    - Consider the roles of reactants and products in the kinetic model and whether the functional dependencies are (bio)chemically reasonable.
     - Consider also the magnitude of the parameters (e.g., if a term has a very little influence on the rate, it could be negligible and the equation could be simplified by removing it).
+    - Base your analysis on shared structural patterns, dominant dependencies on reactants and products, possible missing effects, negligible terms, missing terms, potential mathematical limitations, possible structural biases, and conditions under which the current models may fail.
 
     * INPUTS:
     1) Global reaction: {info["balanced_reaction"]}.
@@ -116,15 +121,15 @@ def analyze_kinetic_model(info, generation_config):
     return analysis_kinetic_model
 
 # Parameters for the analysis
-best_candidates = top5_rate_models("venv/auto_discov_kin_rate_models/ADoK-S/Hydrodealkylation of Toluene/best_rate_models_validation.json")
+best_candidates = top5_rate_models("venv/auto_discov_kin_rate_models/ADoK-S/Bioprocess/best_rate_models_all_experiments.json")
 print("\n")
 print(best_candidates)
 print("\n")
-info = {"balanced_reaction": "C6H5CH3 + H2 ↔ C6H6 + CH4", 
-        "products": ["Benzene (B): C6H6", "Methane (M): CH4"],
-        "reactants": ["Toluene (T): C6H5CH3", "Hydrogen (H): H2"],
+info = {"balanced_reaction": "Biomass + Substrate → Product", 
+        "products": ["P: product (protein)"],
+        "reactants": ["B: biomass (bacteria), Sub: substrate (e.g. glucose)"],
         "best_candidates": best_candidates,
-        "additional_info": "Remember that the kinetic law of each species is related by this equation: r = -dT/dt = -dH/dt = dB/dt = dM/dt. Data is noisy and the reaction is reversible." 
+        "additional_info": "The system describes bacterial biomass (B) growth coupled with substrate (Sub) consumption and product (P) formation in a bioprocess. We aim to identify a kinetic expression for biomass growth (dB/dt) consistent with the coupled dynamics. Remember that the kinetic law of each species is related by this equation: r = dB/dt = -Y_(B,S)*dS/dt =  Y_(B,S)/Y_(P,S)*dP/dt." 
  }
 
 # Test kinetic law analysis
@@ -133,7 +138,7 @@ print(answer)
 print('\n')
 
 # Build your output file path
-output_file = os.path.join(os.environ.get("TMPDIR", "."), f"Analysis_results.txt")
+output_file = os.path.join(os.environ.get("TMPDIR", "."), f"Analysis_results_Bio1.txt")
 with open(output_file, "w") as f:
     f.write(answer)
 
@@ -141,7 +146,7 @@ with open(output_file, "w") as f:
 # Function GENERATE_KINETIC_MODEL
 # Goal: to propose a global kinetic equation given a global reaction and the current best candidates proposed by Symbolic Regression, along with an explanation of why they could be plausible.
 def generate_kinetic_model(info, generation_config):
-    prompt = f""" You are an expert in chemical reaction kinetics. Your job is to propose plausible kinetic equations for a given global reaction.
+    prompt = f""" You are an expert in (bio)chemical reaction kinetics. Your job is to propose plausible kinetic equations for a given global reaction.
 
     * INSTRUCTIONS:
 
@@ -151,11 +156,15 @@ def generate_kinetic_model(info, generation_config):
         3) The current 5 best candidate rate laws found by Symbolic Regression, with their AIC value and an explanation of why they could be plausible for the global reaction.
 
     * TASK:
-    - Propose three kinetic equations for the following global reaction, considering the available experimental data, the current best candidates, and your chemical & mathematical knowledge.
+    - Propose three kinetic equations for the following global reaction, considering the available experimental data, the current best candidates, and your (bio)chemical & mathematical knowledge.
     - The current candidates have valuable information about the reaction mechanism and the influence of each species on the rate, but they are not perfect. 
-    - The proposed equations CANNOT be the same as any of the current best candidates. Consider that you can include new terms and parameters, remove existing terms, or change the exponent of the existing terms.
-    - Give a brief explanation of the proposed kinetic equation.
-    - It is not necessary to provide numbers for the parameters, but the structure of the equation must be clear (e.g., if you propose a term with a parameter, write it as k1, k2, etc.).
+    - Modifications are allowed if they improve mechanistic consistency or reveal new dynamical behavior; avoid purely algebraic or equivalent reformulations.
+    - Ensure all equations are (bio)chemically plausible and structurally consistent with known kinetic modeling forms.
+    - Briefly justify each proposed equation.
+    - Do not provide numerical parameter values; use symbolic parameters (k1, k2, etc.).
+    - Consider whether the current candidate equations may be missing key structural effects that improve physical consistency, interpretability, or correct limiting behavior.
+    - Prefer algebraic (power-law or rational) functional forms; avoid logarithmic or exponential expressions unless strongly justified.
+    - Consider whether additive or baseline terms may be required to capture limiting behavior or low-concentration regimes.
 
     * INPUTS:
     1) Global reaction: {info["balanced_reaction"]}.
@@ -163,6 +172,7 @@ def generate_kinetic_model(info, generation_config):
     3) Analysis of current best candidate rate laws: {info["best_candidates_analysis"]}.
 
     * EXAMPLE:
+    The following example illustrates the expected output structure and level of detail. It is NOT intended to define the type of mechanism or domain-specific chemistry to be used in the actual problem.
     BEGINNING OF EXAMPLE
     1) Global reaction: CO + 1/2 O2 → CO2.
 
@@ -194,6 +204,8 @@ def generate_kinetic_model(info, generation_config):
     Thus, this new equation integrates features of Langmuir-Hinshelwood behavior while introducing dissociative oxygen adsorption, making it mechanistically distinct from the previous candidates.
     END OF EXAMPLE
 
+    In the actual task, mechanisms and functional forms must be consistent with (bio)chemical and bioprocess kinetics.
+
     * NOW, GENERATE THE NEW KINETIC EQUATION:
     """
 
@@ -207,13 +219,13 @@ def generate_kinetic_model(info, generation_config):
     return proposed_kinetic_model
 
 # Read the analysis results from the previous step
-with open(os.path.join(os.environ.get("TMPDIR", "."), f"Analysis_results.txt"), "r") as f:
+with open(os.path.join(os.environ.get("TMPDIR", "."), f"Analysis_results_Bio1.txt"), "r") as f:
     analysis = f.read()
 
 # Parameters for the generation
-info = {"balanced_reaction": "C6H5CH3 + H2 ↔ C6H6 + CH4", 
-        "products": ["Benzene (B): C6H6", "Methane (M): CH4"],
-        "reactants": ["Toluene (T): C6H5CH3", "Hydrogen (H): H2"],
+info = {"balanced_reaction": "Biomass + Substrate → Product", 
+        "products": ["P: product (protein)"],
+        "reactants": ["B: biomass (bacteria), Sub: substrate (e.g. glucose)"],
         "best_candidates_analysis": analysis
  }
 
@@ -223,6 +235,6 @@ print(answer)
 print('\n')
 
 # Build your output file path
-output_file = os.path.join(os.environ.get("TMPDIR", "."), f"Kinetic_law_results.txt")
+output_file = os.path.join(os.environ.get("TMPDIR", "."), f"Kinetic_law_results_Bio1.txt")
 with open(output_file, "w") as f:
     f.write(answer)

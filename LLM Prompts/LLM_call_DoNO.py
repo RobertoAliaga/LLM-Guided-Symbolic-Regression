@@ -120,7 +120,7 @@ def analyze_kinetic_model(info, generation_config):
     return analysis_kinetic_model
 
 # Parameters for the analysis
-best_candidates = top5_rate_models("venv/auto_discov_kin_rate_models/ADoK-S/Decomposition of Nitrous Oxide/best_rate_models_validation.json")
+best_candidates = top5_rate_models("venv/auto_discov_kin_rate_models/ADoK-S/Decomposition of Nitrous Oxide/best_rate_models_all_experiments.json")
 print("\n")
 print(best_candidates)
 print("\n")
@@ -159,9 +159,9 @@ def generate_kinetic_model(info, generation_config):
     - The current candidates have valuable information about the reaction mechanism and the influence of each species on the rate, but they are not perfect. 
     - The proposed equations CANNOT be the same as any of the current best candidates. Consider that you can include new terms and parameters, remove existing terms, or change the exponent of the existing terms.
     - The proposed equations do not need to be more complex than the current candidates, but they need to be mechanistically explainable. The new expressions may modify, remove, or extend existing terms, or introduce new functional forms.
-    - All exponents must be a fixed number (e.g., 0.5, 1, 2, etc.) and cannot be a free parameter to optimize.
+    - Use your chemical knowledge to ensure that the proposed kinetic equations are correct for the reaction under study.
     - Give a brief explanation of the proposed kinetic equation.
-    - It is not necessary to provide numbers for the parameters, but the structure of the equation must be clear (e.g., if you p2ropose a term with a parameter, write it as k1, k2, etc.).
+    - It is not necessary to provide numbers for the parameters, but the structure of the equation must be clear (e.g., if you propose a term with a parameter, write it as k1, k2, etc.).
 
     * INPUTS:
     1) Global reaction: {info["balanced_reaction"]}.

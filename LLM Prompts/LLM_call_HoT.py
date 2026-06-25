@@ -21,7 +21,7 @@ def top5_rate_models(json_path):
         List of top 5 rate models (first five entries in JSON order)
     """
     keys = ["equation", "equation_param", "nll", "num_params", "aic"]
-    
+
     with open(json_path, 'r') as f:
         results = json.load(f)
     
@@ -74,6 +74,7 @@ def analyze_kinetic_model(info, generation_config):
     - Your answer should also include the kinetic equations and their AIC value.
     - Consider the experimental conditions and the chemical nature of the reactants and products in your analysis.
     - Consider also the magnitude of the parameters (e.g., if a term has a very little influence on the rate, it could be negligible and the equation could be simplified by removing it).
+    - Base your analysis on shared structural patterns, dominant dependencies on reactants and products, possible missing effects, negligible terms, missing terms, potential unenxplored mechanisms, possible structural biases, and conditions under which the current models may fail.
 
     * INPUTS:
     1) Global reaction: {info["balanced_reaction"]}.
@@ -120,15 +121,15 @@ def analyze_kinetic_model(info, generation_config):
     return analysis_kinetic_model
 
 # Parameters for the analysis
-best_candidates = top5_rate_models("venv/auto_discov_kin_rate_models/ADoK-S/Decomposition of Nitrous Oxide/best_rate_models_validation.json")
+best_candidates = top5_rate_models("venv/auto_discov_kin_rate_models/ADoK-S/Hydrodealkylation of Toluene/best_rate_models_all_experiments.json")
 print("\n")
 print(best_candidates)
 print("\n")
-info = {"balanced_reaction": "N2O ↔ N2 + 0.5 O2", 
-        "products": ["Nitrogen (Ni): N2", "Oxygen (Ox): O2"],
-        "reactants": ["Nitrous Oxide (NO): N2O"],
+info = {"balanced_reaction": "C6H5CH3 + H2 ↔ C6H6 + CH4", 
+        "products": ["Benzene (B): C6H6", "Methane (M): CH4"],
+        "reactants": ["Toluene (T): C6H5CH3", "Hydrogen (H): H2"],
         "best_candidates": best_candidates,
-        "additional_info": "Remember that the kinetic law of each species is related by this equation: r = -dNO/dt = dNi/dt = 0.5 dOx/dt. Data is noisy and the reaction is reversible." 
+        "additional_info": "Remember that the kinetic law of each species is related by this equation: r = -dT/dt = -dH/dt = dB/dt = dM/dt. Data is noisy and the reaction is reversible." 
  }
 
 # Test kinetic law analysis
@@ -137,7 +138,7 @@ print(answer)
 print('\n')
 
 # Build your output file path
-output_file = os.path.join(os.environ.get("TMPDIR", "."), f"Analysis_results.txt")
+output_file = os.path.join(os.environ.get("TMPDIR", "."), f"Analysis_results_HT1.txt")
 with open(output_file, "w") as f:
     f.write(answer)
 
@@ -157,11 +158,13 @@ def generate_kinetic_model(info, generation_config):
     * TASK:
     - Propose three kinetic equations for the following global reaction, considering the available experimental data, the current best candidates, and your chemical & mathematical knowledge.
     - The current candidates have valuable information about the reaction mechanism and the influence of each species on the rate, but they are not perfect. 
-    - The proposed equations CANNOT be the same as any of the current best candidates. Consider that you can include new terms and parameters, remove existing terms, or change the exponent of the existing terms.
-    - The proposed equations do not need to be more complex than the current candidates, but they need to be mechanistically explainable. The new expressions may modify, remove, or extend existing terms, or introduce new functional forms.
-    - All exponents must be a fixed number (e.g., 0.5, 1, 2, etc.) and cannot be a free parameter to optimize.
-    - Give a brief explanation of the proposed kinetic equation.
-    - It is not necessary to provide numbers for the parameters, but the structure of the equation must be clear (e.g., if you p2ropose a term with a parameter, write it as k1, k2, etc.).
+    - Modifications are allowed if they improve mechanistic consistency or reveal new dynamical behavior; avoid purely algebraic or equivalent reformulations.
+    - Ensure all equations are mechanistically interpretable and chemically plausible.
+    - Briefly justify each proposed equation.
+    - Do not provide numerical parameter values; use symbolic parameters (k1, k2, etc.).
+    - Consider whether the current candidate equations may be missing key structural effects that improve physical consistency, interpretability, or correct limiting behavior.
+    - Prefer algebraic (power-law or rational) functional forms; avoid logarithmic or exponential expressions unless strongly justified.
+    - Consider whether additive or baseline terms may be required to capture limiting behavior or low-concentration regimes.
 
     * INPUTS:
     1) Global reaction: {info["balanced_reaction"]}.
@@ -213,13 +216,13 @@ def generate_kinetic_model(info, generation_config):
     return proposed_kinetic_model
 
 # Read the analysis results from the previous step
-with open(os.path.join(os.environ.get("TMPDIR", "."), f"Analysis_results.txt"), "r") as f:
+with open(os.path.join(os.environ.get("TMPDIR", "."), f"Analysis_results_HT1.txt"), "r") as f:
     analysis = f.read()
 
 # Parameters for the generation
-info = {"balanced_reaction": "N2O ↔ N2 + 0.5 O2", 
-        "products": ["Nitrogen (Ni): N2", "Oxygen (Ox): O2"],
-        "reactants": ["Nitrous Oxide (NO): N2O"],
+info = {"balanced_reaction": "C6H5CH3 + H2 ↔ C6H6 + CH4", 
+        "products": ["Benzene (B): C6H6", "Methane (M): CH4"],
+        "reactants": ["Toluene (T): C6H5CH3", "Hydrogen (H): H2"],
         "best_candidates_analysis": analysis
  }
 
@@ -229,6 +232,6 @@ print(answer)
 print('\n')
 
 # Build your output file path
-output_file = os.path.join(os.environ.get("TMPDIR", "."), f"Kinetic_law_results.txt")
+output_file = os.path.join(os.environ.get("TMPDIR", "."), f"Kinetic_law_results_HT1.txt")
 with open(output_file, "w") as f:
     f.write(answer)
