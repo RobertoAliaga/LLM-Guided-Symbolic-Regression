@@ -1,0 +1,12 @@
+{
+    "final_candidate_DoNO_Exp15_with_LLM": {
+        "equation": "NO**k1*(k2 - k3*NO)/(NO + k4)",
+        "param_values": [
+            2.0,
+            0.42420469073173,
+            0.003286285,
+            0.28315842
+        ],
+        "param_names": ["k1", "k2", "k3", "k4"]
+    }
+}

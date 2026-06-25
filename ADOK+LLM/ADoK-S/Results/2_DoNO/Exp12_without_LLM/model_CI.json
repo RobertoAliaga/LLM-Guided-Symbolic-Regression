@@ -1,0 +1,11 @@
+{
+    "final_candidate_DoNO_Exp12_without_LLM": {
+        "equation": "k1*NO - k2*Ni - k3",
+        "param_values": [
+            0.3985944924197407,
+            0.004549440135837151,
+            0.028940959628948004
+        ],
+        "param_names": ["k1", "k2", "k3"]
+    }
+}

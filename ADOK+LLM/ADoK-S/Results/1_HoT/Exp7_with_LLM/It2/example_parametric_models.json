@@ -1,0 +1,6 @@
+{
+    "candidate_1": {
+        "equation": "k1*H*(T**k2)/(k3*B+k4*T)",
+        "initial_params": [1, 1, 1, 1]
+    }
+}

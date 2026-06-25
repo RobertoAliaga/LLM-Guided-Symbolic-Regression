@@ -1,0 +1,39 @@
+{
+    "candidate_1": {
+        "equation": "k1*T*H/(k2*B + k3*H + k4*M + k5*T)",
+        "initial_params": [0.1, 0.1, 0.1, 0.1, 0.1]
+    },
+    "candidate_2": {
+        "equation": "k1*T*H/(k2*(B**k3) + k4*T)",
+        "initial_params": [0.1, 0.1, 1, 0.1]
+    },
+    "candidate_3": {
+        "equation": "k1*T*H/(1 + k2*(B + M))",
+        "initial_params": [0.1, 0.1]
+    },
+    "candidate_4": {
+        "equation": "k1*(T**0.8)*(H**0.7)/(1 + k2*B)*(1 + k3*M)*(1 + k4*T))",
+        "initial_params": [0.1, 0.1, 0.1, 0.1]
+    },
+    "candidate_5": {
+        "equation": "k1*T*H/((k2*B + k3*M)**k4 + k5*T)",
+        "initial_params": [0.1, 0.1, 0.1, 1, 0.1]
+    },
+    "candidate_6": {
+        "equation": "k1*T*H/(1 + k2*B*M + k3*(T**2))",
+        "initial_params": [0.1, 0.1, 0.1]
+    },
+    "candidate_7": {
+        "equation": "k1*H*T/((1+k2*B)*(1+k3*T))",
+        "initial_params": [0.1, 0.1, 0.1]
+    },
+    "candidate_8": {
+        "equation": "k1*T*H/(B+T)",
+        "initial_params": [0.1]
+    },
+    "candidate_9": {
+        "equation": "k1*T*H/(1+ k2*B)",
+        "initial_params": [0.1, 0.1]
+    }
+}
+
