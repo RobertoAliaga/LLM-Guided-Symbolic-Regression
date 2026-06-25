@@ -654,7 +654,7 @@ if __name__ == "__main__":
     start_time = time.perf_counter()
 
     # Run evaluation
-    run_model_evaluation(models_file=models_file, experiments=[1,2,3,4,5,6])
+    run_model_evaluation(models_file=models_file, experiments=[1,2])
 
     elapsed_time = time.perf_counter() - start_time
     print(f"\nElapsed time: {elapsed_time:.2f} s")

@@ -1,0 +1,7 @@
+{
+    "final_candidate_Bio_ExpWithLLM4": {
+        "equation": "k1*B*Sub/((k2+B)*(k3+Sub))",
+        "param_values": [3.585750513304355, 7.151554211453596, 2.0997369326715067],
+        "param_names": ["k1", "k2", "k3"]
+    }
+}

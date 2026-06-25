@@ -1,0 +1,22 @@
+ (Make sure NOT to repeat any of the examples shown previously.)
+
+Proposed Kinetic Equations:
+
+**Equation 1:**  
+$$ r = \frac{k_{1}\cdot[N_2O]}{(1 + K_N\cdot[N_2])^{1/2}} $$
+
+This equation introduces a half-order suppression factor caused by the presence of gaseous nitrogen ($ N_2 $), which competes with $ N_2O $ for catalytic surface sites. Unlike the pure power-law formulations, this accounts for mild product inhibition without assuming full occupancy of active sites, allowing gradual deceleration of the reaction as $ N_2 $ builds up—a phenomenon often seen in solid-catalyzed decompositions.
+
+---
+
+**Equation 2:**  
+$$ r = k_{2}\cdot[N_2O]\cdot\left(1 - e^{-K_O\cdot[O_2]/2}\right) $$
+
+Here, exponential damping arises from the inverse relationship between formed $ O_2 $ and remaining reactivity. While simple, this formulation avoids direct nonlinear interaction between $ N_2O $ and $ O_2 $, instead using a thermodynamic constraint modeled after Gibbs free energy minimization principles. The prefactor ensures that at zero $ O_2 $, the rate equals $ k_2[N_2O] $, matching initial conditions described earlier.
+
+---
+
+**Equation 3:**  
+$$ r = k_{3}\cdot[N_2O]^n\cdot\exp(-E_a/R T) $$
+
+Unlike purely algebraic approaches used elsewhere, this equation explicitly embeds temperature dependence through Arrhenius-type exponential decay. Although none of the original proposals included thermal variation, such a modification would naturally apply during heating regimes common in industrial applications. By varying n independently of Eₐ, this allows distinguishing between diffusion-controlled versus activated barrier scenarios depending upon operational context.

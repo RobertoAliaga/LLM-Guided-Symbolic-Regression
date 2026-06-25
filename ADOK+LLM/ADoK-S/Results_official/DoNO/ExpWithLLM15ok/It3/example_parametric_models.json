@@ -1,0 +1,10 @@
+{
+    "candidate_1": {
+        "equation": "k1*NO/(k2+Ni)",
+        "initial_params": [1, 1]
+    },
+    "candidate_2": {
+        "equation": "k1*NO*(1+k2*Ox)",
+        "initial_params": [1, 1]
+    }
+}

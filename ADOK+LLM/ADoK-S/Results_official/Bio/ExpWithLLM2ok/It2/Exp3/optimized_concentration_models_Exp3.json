@@ -1,0 +1,198 @@
+{
+    "B": [
+        {
+            "equation": "(((t * 0.05950306) + 1.0395914) * t) + 1.5994337",
+            "equation_param": "(((t * 0.05950306) + 1.0395914) * t) + 1.5994337",
+            "initial_params": [],
+            "parameters": [],
+            "nll": 1.6912453448321878,
+            "aic": 9.382490689664376,
+            "num_params": 3,
+            "index": 6
+        },
+        {
+            "equation": "exp(t * 0.040713497) * (t + 1.7986151)",
+            "equation_param": "exp(t * 0.040713497) * (t + 1.7986151)",
+            "initial_params": [],
+            "parameters": [],
+            "nll": 12.737138782603935,
+            "aic": 29.47427756520787,
+            "num_params": 2,
+            "index": 5
+        },
+        {
+            "equation": "((t * 0.03661526) + 1.4586778) * t",
+            "equation_param": "((t * 0.03661526) + 1.4586778) * t",
+            "initial_params": [],
+            "parameters": [],
+            "nll": 28.420549305755063,
+            "aic": 60.84109861151013,
+            "num_params": 2,
+            "index": 4
+        },
+        {
+            "equation": "exp(t * 0.19048776) + t",
+            "equation_param": "exp(t * 0.19048776) + t",
+            "initial_params": [],
+            "parameters": [],
+            "nll": 43.03374591071095,
+            "aic": 88.0674918214219,
+            "num_params": 1,
+            "index": 3
+        },
+        {
+            "equation": "t * 1.8775737",
+            "equation_param": "t * 1.8775737",
+            "initial_params": [],
+            "parameters": [],
+            "nll": 46.27737039831485,
+            "aic": 94.5547407966297,
+            "num_params": 1,
+            "index": 1
+        },
+        {
+            "equation": "(t * 1.9321125) - 0.5547319",
+            "equation_param": "(t * 1.9321125) - 0.5547319",
+            "initial_params": [],
+            "parameters": [],
+            "nll": 45.298236696407834,
+            "aic": 94.59647339281567,
+            "num_params": 2,
+            "index": 2
+        },
+        {
+            "equation": "t",
+            "equation_param": "t",
+            "initial_params": [],
+            "parameters": [],
+            "nll": 103.99265403057032,
+            "aic": 207.98530806114064,
+            "num_params": 0,
+            "index": 0
+        }
+    ],
+    "Sub": [
+        {
+            "equation": "(t + 20.165657) / exp(t * 0.059006162)",
+            "equation_param": "(t + 20.165657) / exp(t * 0.059006162)",
+            "initial_params": [],
+            "parameters": [],
+            "nll": -26.25237557622444,
+            "aic": -48.50475115244888,
+            "num_params": 2,
+            "index": 3
+        },
+        {
+            "equation": "(t * ((t * -0.010423356) + -0.23253118)) - -20.162634",
+            "equation_param": "(t * ((t * -0.010423356) + -0.23253118)) - -20.162634",
+            "initial_params": [],
+            "parameters": [],
+            "nll": -26.539232357836106,
+            "aic": -47.07846471567221,
+            "num_params": 3,
+            "index": 4
+        },
+        {
+            "equation": "((t * -0.3888745) + 305.6928) - 285.1528",
+            "equation_param": "((t * -0.3888745) + 305.6928) - 285.1528",
+            "initial_params": [],
+            "parameters": [],
+            "nll": -4.022141163393554,
+            "aic": -4.044282326787108,
+            "num_params": 2,
+            "index": 2
+        },
+        {
+            "equation": "(t * -0.38888815) + 20.540127",
+            "equation_param": "(t * -0.38888815) + 20.540127",
+            "initial_params": [],
+            "parameters": [],
+            "nll": -4.02214071548898,
+            "aic": -4.044281430977961,
+            "num_params": 2,
+            "index": 1
+        },
+        {
+            "equation": "17.623419",
+            "equation_param": "17.623419",
+            "initial_params": [],
+            "parameters": [],
+            "nll": 59.422012280276356,
+            "aic": 120.84402456055271,
+            "num_params": 1,
+            "index": 0
+        }
+    ],
+    "P": [
+        {
+            "equation": "(t * ((t * 0.024573205) + 0.40062982)) - -4.9039483",
+            "equation_param": "(t * ((t * 0.024573205) + 0.40062982)) - -4.9039483",
+            "initial_params": [],
+            "parameters": [],
+            "nll": -23.77335900700897,
+            "aic": -41.54671801401794,
+            "num_params": 3,
+            "index": 6
+        },
+        {
+            "equation": "exp(2.0363264 - (t * -0.0617048)) - 2.8578093",
+            "equation_param": "exp(2.0363264 - (t * -0.0617048)) - 2.8578093",
+            "initial_params": [],
+            "parameters": [],
+            "nll": -18.62379593981689,
+            "aic": -31.24759187963378,
+            "num_params": 3,
+            "index": 5
+        },
+        {
+            "equation": "(22.413952 / (t + 4.2397256)) + t",
+            "equation_param": "(22.413952 / (t + 4.2397256)) + t",
+            "initial_params": [],
+            "parameters": [],
+            "nll": -12.0624023189108,
+            "aic": -20.1248046378216,
+            "num_params": 2,
+            "index": 4
+        },
+        {
+            "equation": "exp(1.6208787 - (t * -0.07968769))",
+            "equation_param": "exp(1.6208787 - (t * -0.07968769))",
+            "initial_params": [],
+            "parameters": [],
+            "nll": -9.291028823816882,
+            "aic": -14.582057647633764,
+            "num_params": 2,
+            "index": 3
+        },
+        {
+            "equation": "(t * 0.7692208) - -4.014196",
+            "equation_param": "(t * 0.7692208) - -4.014196",
+            "initial_params": [],
+            "parameters": [],
+            "nll": 18.82755873937896,
+            "aic": 41.65511747875792,
+            "num_params": 2,
+            "index": 2
+        },
+        {
+            "equation": "t + 2.2835448",
+            "equation_param": "t + 2.2835448",
+            "initial_params": [],
+            "parameters": [],
+            "nll": 46.18675272902628,
+            "aic": 94.37350545805256,
+            "num_params": 1,
+            "index": 1
+        },
+        {
+            "equation": "t",
+            "equation_param": "t",
+            "initial_params": [],
+            "parameters": [],
+            "nll": 70.61495468979214,
+            "aic": 141.22990937958429,
+            "num_params": 0,
+            "index": 0
+        }
+    ]
+}
