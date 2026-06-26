@@ -1,0 +1,38 @@
+\begin{table*}[htbp]
+\centering
+\caption{Computational time per iteration for all experimental runs using the LLM-guided SR workflow in the Theoretical Isomerisation case study}
+\label{tab:baseline_iteration_times_SILLM}
+\begin{tabular}{cccccccc}
+\hline
+Run & Iteration &
+SR Time (s) &
+LLM Time (s) &
+Param. Est. Time (s) &
+MBDoE Time (s) &
+Iteration Total (s) &
+Cumulative Time (s) \\
+\hline
+
+\multirow{1}{*}{21}
+& 1 & 98.24 & 998 & 236.08 & -- & 1332.32 & 1332.32\\
+
+\hline
+
+\multirow{1}{*}{22}
+& 1 & 101.20 & 407 & 167.84 & -- & 676.04 & 676.04\\
+
+\hline
+
+\multirow{2}{*}{23}
+& 1 & 102.30 & 954 & 491.12 & 17.47 & 1564.89 & 1564.89\\
+& 2 & 116.58 & 431 & 525.82 & -- & 1073.40 & 2638.29\\
+
+\hline
+
+\multirow{3}{*}{24}
+& 1 & 99.50 & 533 & 431.56 & 35.59 & 1099.65 & 1099.65\\
+& 2 & 123.42 & 397 & 262.49 & 7.93 & 790.84 & 1890.49\\
+& 3 & 128.95 & -- & -- & -- & 128.95 & 2019.44\\
+\hline
+\end{tabular}
+\end{table*}

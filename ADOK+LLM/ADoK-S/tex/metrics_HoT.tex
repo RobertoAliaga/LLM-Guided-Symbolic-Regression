@@ -1,0 +1,33 @@
+\begin{table*}[htbp]
+\centering
+\caption{Performance metrics for the Hydrodealkylation of Toluene case study}
+\label{tab:algorithm_metrics_HoT}
+\begin{tabular}{llcccccccccccc}
+\hline
+Run & Algorithm
+& \multicolumn{3}{c}{$C_{T}$}
+& \multicolumn{3}{c}{$C_{H}$}
+& \multicolumn{3}{c}{$C_{B}$}
+& \multicolumn{3}{c}{$C_{M}$} \\
+\cmidrule(lr){3-5}
+\cmidrule(lr){6-8}
+\cmidrule(lr){9-11}
+\cmidrule(lr){12-14}
+&
+& MAE & RMSE & $R^2$
+& MAE & RMSE & $R^2$
+& MAE & RMSE & $R^2$
+& MAE & RMSE & $R^2$ \\
+\hline
+1 & Baseline SR & 0.0882 & 0.1144& 0.9909 & 0.1059 & 0.1370&0.9937 & 0.1023& 0.1301& 0.9895& 0.1161&0.1480&0.9873\\
+2 & Baseline SR & 0.0883& 0.1143 & 0.9909 & 0.1052 & 0.1362& 0.9937& 0.1040& 0.1322&0.9892 &0.1173& 0.1499&0.9869\\
+3 & Baseline SR & 0.0878&0.1139 & 0.9909&0.1060 & 0.1371& 0.9936& 0.1026& 0.1305& 0.9894& 0.1160& 0.1477 & 0.9873\\
+4 & Baseline SR & 0.0884& 0.1141& 0.9909& 0.1067& 0.1375& 0.9936& 0.1027& 0.1308&0.9894 & 0.1166&0.1484 & 0.9872\\
+\hline
+5 & LLM-guided & 0.0882& 0.1145& 0.9909&0.1065 &0.1377 & 0.9936& 0.1026& 0.1306& 0.9894& 0.1161&0.1476 & 0.9873\\
+6 & LLM-guided & 0.0892& 0.1158& 0.9906& 0.1197 & 0.1502& 0.9919& 0.1044& 0.1329& 0.9890& 0.1180&0.1505 & 0.9868\\
+7 & LLM-guided & 0.0881 & 0.1144 & 0.9909 & 0.1068 & 0.1379& 0.9936& 0.1027& 0.1306 & 0.9894 & 0.1161 & 0.1475 & 0.9874\\
+8 & LLM-guided & 0.0879& 0.1140& 0.9909& 0.1060& 0.1371& 0.9936& 0.1024& 0.1303& 0.9895& 0.1160&0.1477 &0.9873\\
+\hline
+\end{tabular}
+\end{table*}

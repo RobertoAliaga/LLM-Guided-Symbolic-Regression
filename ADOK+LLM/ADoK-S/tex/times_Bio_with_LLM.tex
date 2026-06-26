@@ -1,0 +1,37 @@
+\begin{table*}[htbp]
+\centering
+\caption{Computational time per iteration for all experimental runs using the LLM-guided SR workflow in the Bacterial Production of Protein case study}
+\label{tab:baseline_iteration_times_BioLLM}
+\begin{tabular}{cccccccc}
+\hline
+Run & Iteration &
+SR Time (s) &
+LLM Time (s) &
+Param. Est. Time (s) &
+MBDoE Time (s) &
+Iteration Total (s) &
+Cumulative Time (s) \\
+\hline
+
+\multirow{1}{*}{29}
+& 1 & 134.10 & 384 & 192.32 & -- & 710.42 & 710.42 \\
+
+\hline
+
+\multirow{1}{*}{30}
+& 1 & 131.94 & 394 & 249.14 & -- & 775.08 & 775.08 \\
+
+\hline
+
+\multirow{1}{*}{31}
+& 1 & 134.91 & 397 & 308.23 & -- & 840.14 & 840.14 \\
+
+\hline
+
+\multirow{3}{*}{32}
+& 1 & 133.31 & 446 & 126.63 & 18.17 & 724.11 & 724.11\\
+& 2 & 153.22 & 400 & 219.42 & 71.74 & 844.38 & 1568.49\\
+& 3 & 172.20 & 659 & 233.28 & -- & 1064.48 & 2632.97\\
+\hline
+\end{tabular}
+\end{table*}

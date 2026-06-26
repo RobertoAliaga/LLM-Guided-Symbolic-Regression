@@ -1,0 +1,30 @@
+\begin{table*}[htbp]
+\centering
+\caption{Performance metrics for the Bacterial Production of Protein case study}
+\label{tab:algorithm_metrics_Bio}
+\begin{tabular}{llccccccccc}
+\hline
+Run & Algorithm
+& \multicolumn{3}{c}{B}
+& \multicolumn{3}{c}{S}
+& \multicolumn{3}{c}{P} \\
+\cmidrule(lr){3-5}
+\cmidrule(lr){6-8}
+\cmidrule(lr){9-11}
+&
+& MAE & MSE & $R^2$
+& MAE & MSE & $R^2$
+& MAE & MSE & $R^2$ \\
+\hline
+25 & Baseline SR & 0.4066& 0.8706& 0.9868& 0.1390& 0.2192& 0.9988& 0.1848& 0.3512& 0.9890\\
+26 & Baseline SR & 0.4127& 0.8684& 0.9869& 0.1411& 0.2189& 0.9988& 0.1873& 0.3508& 0.9890\\
+27 & Baseline SR & 0.3983& 0.8513& 0.9874& 0.1378& 0.2145& 0.9988& 0.1839& 0.3454& 0.9893\\
+28 & Baseline SR & 0.4043& 0.8672& 0.9869& 0.1395& 0.2188& 0.9988& 0.1849& 0.3500& 0.9890\\
+\hline
+29 & LLM-guided SR & 0.3840& 0.8437& 0.9876& 0.1363& 0.2136& 0.9989& 0.1772& 0.3414& 0.9896 \\
+30 & LLM-guided SR & 0.3837& 0.8435& 0.9876& 0.1363& 0.2136& 0.9989& 0.1771& 0.3413& 0.9896\\
+31 & LLM-guided SR & 0.4393& 0.6850& 0.9919& 0.1365& 0.1840& 0.9992& 0.1973& 0.2836& 0.9928\\
+32 & LLM-guided SR & 0.3646& 0.8330& 0.9879& 0.1365& 0.2135& 0.9989& 0.1703& 0.3368& 0.9899\\
+\hline
+\end{tabular}
+\end{table*}
