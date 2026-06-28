@@ -64,7 +64,7 @@ def Opt_Rout(multistart, number_parameters, lower_bound, upper_bound, to_opt, ti
     for i in range(multistart):
         # Generate a random initial condition and perform optimization.
         x0 = np.random.uniform(lower_bound, upper_bound, size=number_parameters)
-        res = minimize(to_opt, x0, args=(time, sym_model_1, sym_model_2), method='l-BFGS-B', bounds=bounds)
+        res = minimize(to_opt, x0, args=(time, sym_model_1, sym_model_2), method='L-BFGS-B', bounds=bounds)
         localsol[i] = res.x
         localval[i] = res.fun
 
@@ -169,12 +169,12 @@ time = np.linspace(0, 15, timesteps)
 #sym_model_1 = ["2.5*Sub*(B + P)*(0.031714268*B - 0.031714268*P + 0.5985877)/(0.8297948*Sub*(B + P) + 40.192745)"]
 #sym_model_2 = ["1.0744499752779977*(B**1.1539119754274556)*(Sub**0.9346446589288513)/((0.8117547657964315+Sub)*(0.9301710755735432+B)) * (1--0.06747239876796018*P)"] #LLM
 
-sym_model_1 = ["0.0187844435*Sub + 4.0574335 - 0.264173025/(B + P) - 86.417485/(B + 23.170378)"]
-sym_model_2 = ["0.32260045 + 2.5*(1.7756203*B + 0.299965427484071*Sub - 4.1231554692879/(B*P + 0.84438324))/(B + 30.028809)"]
+#sym_model_1 = ["0.0187844435*Sub + 4.0574335 - 0.264173025/(B + P) - 86.417485/(B + 23.170378)"]
+#sym_model_2 = ["0.32260045 + 2.5*(1.7756203*B + 0.299965427484071*Sub - 4.1231554692879/(B*P + 0.84438324))/(B + 30.028809)"]
 
 # Exp 2 with LLM
-#sym_model_1 = ["4.559833689016377*B*Sub/((B+6.23941550146777)*(Sub+7.268590235526593+-0.488234771629087*P))"] #LLM
-#sym_model_2 = ["2.5*B*(0.03220931*B - 0.03220931*P + 0.032312423*Sub + 0.057661680087718)/(B - P + 1.7902178)"]
+sym_model_1 = ["3.626069420795841*B*Sub*(1--0.04155664938662004*P)/((6.165920205847548+B)*(4.268626229276942+Sub))"] #LLM
+sym_model_2 = ["0.4569301921245637*(B**0.5839239165588587)*Sub/(0.8181957913786465+Sub)"] #LLM
 
 #sym_model_1 = ["(-8.838334*Sub + (Sub - 3.7821946)*(0.054786285*B - 0.023105605*P + 1.769314)*(B + P + 6.48388) + 20.8006641277964)/((Sub - 3.7821946)*(B + P + 6.48388))"]
 #sym_model_2 = ["(-7.4662835*Sub + (Sub - 3.8237817)*(0.05201939*B - 0.015797395*P + 1.72014875)*(B + 0.77371633*P + 5.565631) + 18.095607214312)/((Sub - 3.8237817)*(B + 0.77371633*P + 5.565631))"]
