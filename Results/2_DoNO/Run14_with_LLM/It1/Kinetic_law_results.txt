@@ -1,0 +1,11 @@
+ Proposed Kinetic Equation 1: r = (k1 · NO) / (1 + KN2 · N2)
+    
+    Explanation: This equation assumes that the rate depends on NO concentration (as a reactant) but also accounts for inhibition by the product N2. The denominator reflects competitive binding or interaction of N2 with active sites, reducing effective NO turnover. This is analogous to enzyme inhibition mechanisms, where product buildup hinders subsequent conversions. Unlike previous candidates, this explicitly separates the role of N2 as an inhibitor instead of combining it additively with NO in multiplicative terms.
+
+    Proposed Kinetic Equation 2: r = k2 · NO² / (K1 + NO) - k3 · N2
+    
+    Explanation: This formulation introduces a sigmoidal dependence on NO (second-order in NO divided by a constant) representing cooperativity or sequential adsorption steps. Simultaneously, it subtracts a backward rate proportional to N2, capturing the reversible nature of the reaction. By separating forward and reverse components explicitly, this avoids assuming fixed ratios or simplifying both into a single polynomial, offering greater flexibility in describing equilibrium dynamics than prior candidates.
+
+    Proposed Kinetic Equation 3: r = k4 · NO³ / [(K1 + NO)(K2 + N2)]
+    
+    Explanation: This cubic dependence on NO implies multistep activation requiring multiple collisions or intermediate states, typical in heterogeneous catalysis. Denominator terms denote dual-site occupancy limitations—one for NO and one for N2—reflecting simultaneous constraints from both sides of the equilibrium. Compared to earlier proposals, this emphasizes the importance of separate site-specific saturations, providing deeper mechanistic detail than simple additive combinations used previously.

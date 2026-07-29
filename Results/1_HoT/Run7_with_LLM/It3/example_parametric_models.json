@@ -1,0 +1,14 @@
+{
+    "candidate_1": {
+        "equation": "k1*(T**k2)*(H**k3)/((1+k4*B+k5*M)",
+        "initial_params": [1, 1, 1, 1, 1]
+    },
+    "candidate_2": {
+        "equation": "k1*T/(1+k2*B/T)",     
+        "initial_params": [1, 1]
+    },
+    "candidate_3": {
+        "equation": "k1*T*H/(B+k2*H+k3*T)",
+        "initial_params": [1, 1, 1]
+    }
+}

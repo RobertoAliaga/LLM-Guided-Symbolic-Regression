@@ -1,0 +1,6 @@
+{
+    "candidate_5": {
+        "equation": "(k1*A - k2*B)/(1 + k3*A + k4*B)",
+        "initial_params": [1.17, 0.5, 0.7, 0.3]
+    }
+}
