@@ -1,4 +1,4 @@
-# LLM-Guided Symbolic Regression
+# LLM-Guided Symbolic Regression for Efficient and Interpretable Kinetic Model Discovery
 
 This repository uses the ADoK-S framework of Carvalho Servia, M., Sandoval, I., Hellgardt, K., Hii, K., Zhang, D., and del Rio Chanona, A. (2023) as a backbone for an LLM-guided model discovery workflow.
 
