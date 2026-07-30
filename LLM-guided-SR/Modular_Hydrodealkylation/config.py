@@ -24,9 +24,14 @@ ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION = False
 # ============================================================================
 # Experimental Configuration
 # ============================================================================
-EXPERIMENTS_TO_RUN = [1, 2]
-BASE_DIR = "ADOK+LLM/ADoK-S/Results/HoT/ExpWithLLM10/It1"
-SHARED_DATA_DIR = "ADOK+LLM/ADoK-S/Results/HoT/ExpWithLLM10/Shared"
+# Each run should use a dedicated folder name and iteration number.
+# Update these values for each new run/iteration based on MBDoE results.
+RUN_NAME = "RunWithLLM1"
+ITERATION_NUMBER = 1
+
+EXPERIMENTS_TO_RUN = [1, 2]  # Update per iteration based on MBDoE selection
+BASE_DIR = f"ADOK+LLM/ADoK-S/Results/HoT/{RUN_NAME}/It{ITERATION_NUMBER}"
+SHARED_DATA_DIR = f"ADOK+LLM/ADoK-S/Results/HoT/{RUN_NAME}/Shared"
 
 # If enabled, STEP 8 computes AIC only on this hold-out validation set.
 # These ICs are intentionally different from training ICs in ALL_INITIAL_CONDITIONS.
@@ -44,6 +49,8 @@ INCLUDE_GROUND_TRUTH_MODEL_IN_AIC = True
 GROUND_TRUTH_RATE_EQUATION = "(2 * H * T) / (1 + 9 * B + 5 * T)"
 GROUND_TRUTH_NUM_PARAMS = 3
 
+# Update ALL_INITIAL_CONDITIONS at each iteration using the initial conditions
+# selected from MBDoE after evaluating the two lowest-AIC models.
 ALL_INITIAL_CONDITIONS = {
     # Original initial conditions for experiments 1-5
     "ic_1": np.array([1, 8, 2, 3]),
