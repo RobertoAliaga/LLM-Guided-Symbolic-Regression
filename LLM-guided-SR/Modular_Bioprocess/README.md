@@ -67,10 +67,14 @@ python main.py
 The updated `config.py` includes several options that are worth being aware of:
 
 - `ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION`: switches the optional parameter optimization step for concentration models on/off.
-- `USE_HOLDOUT_VALIDATION_FOR_AIC`: if enabled, the AIC ranking is computed on a hold-out validation set rather than on the training experiments (Default is False).
+- `USE_HOLDOUT_VALIDATION_FOR_AIC`: if enabled, the AIC ranking is computed on a hold-out validation set rather than on the training experiments. Default is `False`.
 - `AIC_VALIDATION_EXPERIMENTS` and `AIC_VALIDATION_INITIAL_CONDITIONS`: define the validation experiments and initial conditions for the hold-out AIC mode.
 - `INCLUDE_GROUND_TRUTH_MODEL_IN_AIC`: adds the known ground-truth kinetic equation to the AIC comparison.
 - `GROUND_TRUTH_RATE_EQUATION` and `GROUND_TRUTH_NUM_PARAMS`: define the ground-truth benchmark that is compared against the SR candidates.
+
+For the experimental runs already executed, the corresponding initial conditions are defined directly in `config.py` under `ALL_INITIAL_CONDITIONS`. In other words, the full set of run-specific starting conditions used across iterations is stored in the module configuration rather than in a separate run log.
+
+The symbolic models that were passed into `MBDoE` at each iteration are kept in the corresponding `MBDoE.py` file inside this modular folder, where the candidate equations for each experiment are listed as commented examples and can be reused or adapted for new runs.
 
 ## 5. Main outputs
 

@@ -56,33 +56,28 @@ ALL_INITIAL_CONDITIONS = {
     "ic_1": np.array([2 , 0]),
     "ic_2": np.array([10, 1]),
 
-    # Experiment 4 - Noise 0.1
+    # Run 17 without LLM
+    # "ic_3": np.array([0.1, 10])
 
-    # Experiment 1 with LLM
-    #"ic_3": np.array([0.1, 10]),
-    #"ic_4": np.array([10, 7.74196499])
+    # Run 18 without LLM
+    # "ic_3": np.array([0.1, 10])
 
-    # Experiment 2 with LLM
-    #"ic_3": np.array([0.1, 10])
+    # Run 19 without LLM
+    # "ic_3": np.array([0.1, 10]),
+    # "ic_4": np.array([0.1, 1.97272418]),
+    # "ic_5": np.array([10, 10])
 
-    # Experiment 3 with LLM
-    #"ic_3": np.array([0.1, 10])
+    # Run 20 without LLM
+    # "ic_3": np.array([0.1, 0.16914882]),
+    # "ic_4": np.array([0.1, 3.77764198]),
+    # "ic_5": np.array([8.78510725, 10])
 
-    # Experiment 4 without LLM
-    #"ic_3": np.array([0.1, 10])
+    # Run 23 with LLM
+    # "ic_3": np.array([0.1, 10])
 
-    # Experiment 5 without LLM
-    #"ic_3": np.array([0.1, 0.16914882]),
-    #"ic_4": np.array([0.1, 3.77764198]),
-    #"ic_5": np.array([8.78510725, 10])
-
-    # Experiment 6 without LLM
-    #"ic_3": np.array([0.1, 10]),
-    #"ic_4": np.array([0.1, 1.97272418]),
-    #"ic_5": np.array([10, 10])
-
-    # Experiment 7 without LLM
-    #"ic_3": np.array([0.1, 10])
+    # Run 24 with LLM
+    # "ic_3": np.array([0.1, 10]),
+    # "ic_4": np.array([10, 7.74196499])
 
 }
 
