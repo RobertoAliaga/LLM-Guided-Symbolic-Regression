@@ -2,7 +2,7 @@
 
 This repository uses the ADoK-S framework of Carvalho Servia, M., Sandoval, I., Hellgardt, K., Hii, K., Zhang, D., and del Rio Chanona, A. (2023) as a backbone for an LLM-guided model discovery workflow.
 
-This version is a modularized implementation developed for this project.
+This version is a modularized implementation of our kinetic model discovery workflow developed for this project.
 
 Suggested order:
 1. Choose a case study within LLM-guided-SR/.
