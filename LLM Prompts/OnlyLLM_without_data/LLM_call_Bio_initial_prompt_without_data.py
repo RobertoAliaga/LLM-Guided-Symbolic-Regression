@@ -10,7 +10,7 @@ import json
 np.random.seed(1998)
 
 #################### LLM CALLING ####################
-access_token = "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"
+#access_token = ""
 
 # Model selection and trust_remote_code 
 model_name = "Qwen/Qwen3-14B"

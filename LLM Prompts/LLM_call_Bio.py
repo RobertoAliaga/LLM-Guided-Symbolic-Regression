@@ -32,10 +32,11 @@ def top5_rate_models(json_path):
 
 
 #################### LLM CALLING ####################
-access_token = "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"
+#access_token = ""
 
 # Model selection and trust_remote_code 
 model_name = "Qwen/Qwen3-14B"
+#model_name = "Qwen/Qwen3-8B"
 #model_name = "Qwen/Qwen3-30B-A3B-GPTQ-Int4"
 #model_name = "Qwen/Qwen3-30B-A3B-FP8"
 
