@@ -59,9 +59,9 @@ def alg_legend(ax):
 def line_legend(ax):
     handles = [Line2D([0], [0], color=ALG_COLORS[a], linewidth=1.5, label=a)
                for a in ALG_ORDER]
-    ax.legend(handles=handles, fontsize=8)
+    ax.legend(handles=handles, fontsize=9)
 
-def add_cov_ellipse(ax, x, y, color, n_std=1.6, alpha=0.15, lw=2):
+def add_cov_ellipse(ax, x, y, color, n_std=2, alpha=0.15, lw=2):
     x = np.asarray(x)
     y = np.asarray(y)
     cov = np.cov(x, y)
@@ -78,6 +78,71 @@ def add_cov_ellipse(ax, x, y, color, n_std=1.6, alpha=0.15, lw=2):
         lw=lw, alpha=alpha, zorder=0,
     )
     ax.add_patch(ellipse)
+
+def _min_enclosing_ellipse(points, tol=1e-4, max_iter=1000):
+    """
+    Compute the minimum-volume enclosing ellipse (MVEE) for a set of 2D points
+    using the Khachiyan algorithm. Returns center, width, height, angle
+    (ready to build a matplotlib Ellipse patch), purely geometric — no
+    statistical meaning.
+    """
+    points = np.asarray(points, dtype=float)
+    n, d = points.shape
+
+    # Handle degenerate cases (too few / collinear points)
+    if n < 3:
+        cx, cy = points.mean(axis=0)
+        return (cx, cy), 0.3, 0.3, 0.0
+
+    Q = np.vstack([points.T, np.ones(n)])
+    u = np.ones(n) / n
+
+    for _ in range(max_iter):
+        X = Q @ np.diag(u) @ Q.T
+        M = np.diag(Q.T @ np.linalg.inv(X) @ Q)
+        j = np.argmax(M)
+        max_M = M[j]
+        step = (max_M - d - 1) / ((d + 1) * (max_M - 1))
+        new_u = (1 - step) * u
+        new_u[j] += step
+        if np.linalg.norm(new_u - u) < tol:
+            u = new_u
+            break
+        u = new_u
+
+    center = points.T @ u
+    A = np.linalg.inv(
+        (points - center).T @ np.diag(u) @ (points - center)
+    ) / d
+
+    # Eigen-decomposition to get ellipse geometry
+    eigvals, eigvecs = np.linalg.eigh(A)
+    order = np.argsort(eigvals)[::-1]
+    eigvals, eigvecs = eigvals[order], eigvecs[:, order]
+
+    width, height = 2.0 / np.sqrt(eigvals)
+    angle = np.degrees(np.arctan2(eigvecs[1, 0], eigvecs[0, 0]))
+
+    return tuple(center), width, height, angle
+
+
+def add_enclosing_ellipse(ax, x, y, color, pad=1.08, **kwargs):
+    """
+    Draw the minimum-volume ellipse that encloses all (x, y) experimental
+    points. Purely geometric (not a confidence/covariance ellipse).
+    `pad` slightly inflates the ellipse to guarantee all points fall inside
+    despite numerical tolerance.
+    """
+    points = np.column_stack([np.asarray(x), np.asarray(y)])
+    center, width, height, angle = _min_enclosing_ellipse(points)
+
+    ellipse = mpatches.Ellipse(
+        xy=center, width=width * pad, height=height * pad, angle=angle,
+        facecolor=color, edgecolor=color, alpha=0.15, linewidth=1.5,
+        zorder=1, **kwargs,
+    )
+    ax.add_patch(ellipse)
+    return ellipse
 
 
 # ── data loading ───────────────────────────────────────────────────────────────
@@ -182,68 +247,161 @@ def fig_total_time(total_times_df):
     return fig
 
 
-def fig_time_breakdown(times_df):
-    """Figure 3: Stacked bar of mean time per component."""
+# def fig_time_breakdown(times_df):
+#     """Figure 3: Stacked bar of mean time per component."""
 
+#     comp_labels = {
+#         "sr_time":        "SR",
+#         "llm_time":       "LLM",
+#         "param_est_time": "Param. Est.",
+#         "mbdoe_time":     "MBDoE",
+#     }
+
+#     components_without = ["sr_time", "mbdoe_time"]
+#     components_with    = ["sr_time", "llm_time", "param_est_time", "mbdoe_time"]
+
+#     comp_palette = sns.color_palette("tab10", 4)
+#     comp_colors  = {c: comp_palette[i] for i, c in enumerate(comp_labels.keys())}
+
+#     bar_w = 0.5
+#     gap = 0.9
+
+#     x_pos = []
+#     x_labels = []
+#     bar_data = {c: [] for c in comp_labels}
+
+#     group_centers = []
+
+#     pos = 0
+
+#     for case in CASES:
+
+#         without = times_df[(times_df["case_study"] == case) &
+#                            (times_df["algorithm"] == "Baseline SR")]
+
+#         with_   = times_df[(times_df["case_study"] == case) &
+#                            (times_df["algorithm"] == "LLM-guided SR")]
+
+#         # dos barras centradas alrededor del centro del grupo
+#         center = pos + bar_w + 0.075
+#         group_centers.append(center)
+
+#         group_x = [pos, pos + bar_w + 0.15]
+
+#         groups = [
+#             (group_x[0], without, components_without, "Base"),
+#             (group_x[1], with_,   components_with,    "w/LLM"),
+#         ]
+
+#         for x, df_sub, comps, label in groups:
+#             x_pos.append(x)
+#             x_labels.append(label)
+
+#             for comp in comp_labels:
+#                 if comp in comps and comp in df_sub.columns:
+#                     bar_data[comp].append(df_sub[comp].mean() / 60)
+#                 else:
+#                     bar_data[comp].append(0)
+
+#         pos += 2 * bar_w + gap
+
+#     fig, ax = plt.subplots(figsize=(7.0, 3.5))
+
+#     bottoms = [0] * len(x_pos)
+
+#     for comp, label in comp_labels.items():
+#         ax.bar(
+#             [x + bar_w/2 for x in x_pos],
+#             bar_data[comp],
+#             bottom=bottoms,
+#             color=comp_colors[comp],
+#             width=bar_w,
+#         )
+#         bottoms = [b + v for b, v in zip(bottoms, bar_data[comp])]
+
+#     # group labels centrados
+#     for i, case in enumerate(CASES):
+#         ax.text(
+#             group_centers[i],
+#             -ax.get_ylim()[1] * 0.08,
+#             CASE_LABELS_SHORT[case].replace("\n", " "),
+#             ha="center",
+#             va="top",
+#             fontsize=7.5,
+#             fontweight="bold"
+#         )
+
+#     # separadores entre grupos
+#     for i in range(len(group_centers) - 1):
+#         sp = (group_centers[i] + group_centers[i+1]) / 2
+#         ax.axvline(sp, color="gray", linewidth=0.8, linestyle="--", alpha=0.5)
+
+#     ax.set_xticks([x + bar_w/2 for x in x_pos])
+#     ax.set_xticklabels(x_labels, fontsize=8)
+
+#     ax.set_title("Mean Time per Iteration by Component",
+#                  fontsize=11, fontweight="bold")
+#     ax.set_ylabel("Mean Time per Iteration (min)")
+
+#     legend_handles = [
+#         mpatches.Patch(color=comp_colors[c], label=comp_labels[c])
+#         for c in comp_labels
+#     ]
+#     ax.legend(handles=legend_handles, fontsize=7, loc="upper right")
+
+#     fig.tight_layout()
+#     return fig
+
+def fig_time_breakdown(times_df):
+    """Figure 3: Stacked bar of mean time per component, with error bar on total."""
     comp_labels = {
         "sr_time":        "SR",
         "llm_time":       "LLM",
         "param_est_time": "Param. Est.",
         "mbdoe_time":     "MBDoE",
     }
-
     components_without = ["sr_time", "mbdoe_time"]
     components_with    = ["sr_time", "llm_time", "param_est_time", "mbdoe_time"]
-
     comp_palette = sns.color_palette("tab10", 4)
     comp_colors  = {c: comp_palette[i] for i, c in enumerate(comp_labels.keys())}
-
     bar_w = 0.5
     gap = 0.9
-
     x_pos = []
     x_labels = []
     bar_data = {c: [] for c in comp_labels}
-
+    bar_err  = []   # <-- error del total por barra
     group_centers = []
-
     pos = 0
-
     for case in CASES:
-
         without = times_df[(times_df["case_study"] == case) &
                            (times_df["algorithm"] == "Baseline SR")]
-
         with_   = times_df[(times_df["case_study"] == case) &
                            (times_df["algorithm"] == "LLM-guided SR")]
-
-        # dos barras centradas alrededor del centro del grupo
         center = pos + bar_w + 0.075
         group_centers.append(center)
-
         group_x = [pos, pos + bar_w + 0.15]
-
         groups = [
             (group_x[0], without, components_without, "Base"),
             (group_x[1], with_,   components_with,    "w/LLM"),
         ]
-
         for x, df_sub, comps, label in groups:
             x_pos.append(x)
             x_labels.append(label)
-
             for comp in comp_labels:
                 if comp in comps and comp in df_sub.columns:
                     bar_data[comp].append(df_sub[comp].mean() / 60)
                 else:
                     bar_data[comp].append(0)
-
+            # --- total por corrida (fila a fila), no suma de medias ---
+            valid_comps = [c for c in comps if c in df_sub.columns]
+            per_run_total = df_sub[valid_comps].sum(axis=1) / 60
+            n = len(per_run_total)
+            sem = per_run_total.std(ddof=1) / np.sqrt(n) if n > 1 else 0.0
+            bar_err.append(sem)
         pos += 2 * bar_w + gap
 
     fig, ax = plt.subplots(figsize=(7.0, 3.5))
-
     bottoms = [0] * len(x_pos)
-
     for comp, label in comp_labels.items():
         ax.bar(
             [x + bar_w/2 for x in x_pos],
@@ -254,42 +412,71 @@ def fig_time_breakdown(times_df):
         )
         bottoms = [b + v for b, v in zip(bottoms, bar_data[comp])]
 
-    # group labels centrados
+    # --- barra de error sobre el total apilado ---
+    ax.errorbar(
+        [x + bar_w/2 for x in x_pos], bottoms, yerr=bar_err,
+        fmt="none", ecolor="black", elinewidth=1.2, capsize=3, zorder=6,
+    )
+
     for i, case in enumerate(CASES):
         ax.text(
             group_centers[i],
             -ax.get_ylim()[1] * 0.08,
             CASE_LABELS_SHORT[case].replace("\n", " "),
-            ha="center",
-            va="top",
-            fontsize=7.5,
-            fontweight="bold"
+            ha="center", va="top", fontsize=7.5, fontweight="bold"
         )
-
-    # separadores entre grupos
     for i in range(len(group_centers) - 1):
         sp = (group_centers[i] + group_centers[i+1]) / 2
         ax.axvline(sp, color="gray", linewidth=0.8, linestyle="--", alpha=0.5)
 
     ax.set_xticks([x + bar_w/2 for x in x_pos])
     ax.set_xticklabels(x_labels, fontsize=8)
-
     ax.set_title("Mean Time per Iteration by Component",
                  fontsize=11, fontweight="bold")
     ax.set_ylabel("Mean Time per Iteration (min)")
-
     legend_handles = [
         mpatches.Patch(color=comp_colors[c], label=comp_labels[c])
         for c in comp_labels
     ]
     ax.legend(handles=legend_handles, fontsize=7, loc="upper right")
-
     fig.tight_layout()
     return fig
 
 
-def fig_r2(metrics_df):
+# def fig_r2(metrics_df):
+#     """Figure 4: R² comparison — 1×4 full width."""
+#     fig, axes = plt.subplots(1, 4, figsize=(FIG_FULL), sharey=True)
+#     fig.suptitle("Predictive Performance (R²)", fontsize=11, fontweight="bold", y=1.02)
+
+#     for ax, case in zip(axes, CASES):
+#         sub = metrics_df[metrics_df["case_study"] == case].copy()
+#         sns.boxplot(
+#             data=sub, x="algorithm", y="R2",
+#             hue="algorithm", hue_order=ALG_ORDER, order=ALG_ORDER, palette=ALG_COLORS,
+#             width=0.5, fliersize=0, ax=ax, legend=False, linewidth=0.8,
+#         )
+#         sns.stripplot(
+#             data=sub, x="algorithm", y="R2",
+#             order=ALG_ORDER, color="black",
+#             size=2.5, alpha=0.6, jitter=True, ax=ax,
+#         )
+#         ax.set_title(CASE_LABELS[case], fontsize=9)
+#         ax.set_xlabel("")
+#         ax.set_ylabel("R²" if case == "HoT" else "")
+#         ax.set_xticks([0, 1])
+#         ax.set_xticklabels(["Base", "w/LLM"], fontsize=9)
+
+#     fig.tight_layout()
+#     return fig
+
+def fig_r2(metrics_df, results_df):
     """Figure 4: R² comparison — 1×4 full width."""
+    avg_iter = (
+        results_df.groupby(["case_study", "algorithm"])["iterations"]
+        .mean()
+        .reset_index()
+    )
+
     fig, axes = plt.subplots(1, 4, figsize=(FIG_FULL), sharey=True)
     fig.suptitle("Predictive Performance (R²)", fontsize=11, fontweight="bold", y=1.02)
 
@@ -305,11 +492,39 @@ def fig_r2(metrics_df):
             order=ALG_ORDER, color="black",
             size=2.5, alpha=0.6, jitter=True, ax=ax,
         )
+
         ax.set_title(CASE_LABELS[case], fontsize=9)
         ax.set_xlabel("")
         ax.set_ylabel("R²" if case == "HoT" else "")
         ax.set_xticks([0, 1])
         ax.set_xticklabels(["Base", "w/LLM"], fontsize=9)
+
+    # --- Guardar el rango original ANTES de anotar nada ---
+    y_min, y_max = axes[0].get_ylim()
+
+    # --- Anotar iteraciones promedio arriba de cada caja ---
+    for ax, case in zip(axes, CASES):
+        sub = metrics_df[metrics_df["case_study"] == case].copy()
+        for i, alg in enumerate(ALG_ORDER):
+            match = avg_iter[(avg_iter["case_study"] == case) & (avg_iter["algorithm"] == alg)]
+            if match.empty:
+                continue
+            mean_iter = match["iterations"].values[0]
+
+            alg_data = sub[sub["algorithm"] == alg]
+            if alg_data.empty:
+                continue
+            y_top = alg_data["R2"].max()
+
+            ax.text(
+                i, y_top + 0.02 * (y_max - y_min), f"{mean_iter:.1f} iter.",
+                ha="center", va="bottom", fontsize=7, color="dimgray",
+                zorder=10,
+                bbox=dict(facecolor="white", edgecolor="none", alpha=0.7, pad=1),
+            )
+
+    # --- Expandir el límite superior (más espacio para el título y el texto) ---
+    axes[0].set_ylim(y_min, y_max + 0.14 * (y_max - y_min))
 
     fig.tight_layout()
     return fig
@@ -317,7 +532,7 @@ def fig_r2(metrics_df):
 def fig_wallclock_vs_iterations(times_df, results_df):
     """Figure 5: Cumulative wall-clock time vs iteration — 1×4 full width."""
     fig, axes = plt.subplots(1, 4, figsize=FIG_FULL, sharey=False)
-    fig.suptitle("Cumulative Wall-Clock Time vs. Iteration", fontsize=11,
+    fig.suptitle("Cumulative Wall-Clock Time vs. Iteration", fontsize=12,
                  fontweight="bold", y=1.02)
 
     for ax, case in zip(axes, CASES):
@@ -330,15 +545,16 @@ def fig_wallclock_vs_iterations(times_df, results_df):
             alg      = row["algorithm"]
             color    = ALG_COLORS[alg]
             ax.plot(run_data["iteration"], run_data["cumulative_time"],
-                    color=color, alpha=0.7, linewidth=1.5)
+                    color=color, alpha=0.7, linewidth=1.8)
             conv_row = run_data[run_data["iteration"] == row["iterations"]]
             if not conv_row.empty:
                 ax.scatter(row["iterations"], conv_row["cumulative_time"].values[0],
-                           color=color, zorder=5, s=45, marker="*")
+                           color=color, zorder=5, s=50, marker="*")
 
-        ax.set_title(CASE_LABELS[case], fontsize=9)
-        ax.set_xlabel("Iteration")
-        ax.set_ylabel("Cumulative Time (s)" if case == "HoT" else "")
+        ax.set_title(CASE_LABELS[case], fontsize=10)
+        ax.set_xlabel("Iteration", fontsize=10)
+        ax.set_ylabel("Cumulative Time (s)" if case == "HoT" else "", fontsize=10)
+        ax.tick_params(axis="both", labelsize=9)
         line_legend(ax)
 
     fig.tight_layout()
@@ -368,6 +584,47 @@ def fig_iterations_grouped(results_df):
     alg_legend(ax)
     fig.tight_layout()
     return fig
+
+# def fig_iterations_grouped(results_df):
+#     """Figure 6: Iterations grouped — horizontal dot plot with per-case connecting line."""
+#     fig, ax = plt.subplots(figsize=(7.0, 3.5))
+
+#     case_positions = {c: i for i, c in enumerate(CASES)}
+#     offsets = {"Baseline SR": -0.15, "LLM-guided SR": 0.15}
+
+#     for algo in ALG_ORDER:
+#         sub = results_df[results_df["algorithm"] == algo]
+
+#         for case in CASES:
+#             case_sub = sub[sub["case_study"] == case]
+#             if case_sub.empty:
+#                 continue
+
+#             y = case_positions[case] + offsets[algo]
+#             x_vals = case_sub["iterations"].values
+
+#             # Línea horizontal que une los puntos de este caso+algoritmo
+#             ax.plot(
+#                 [x_vals.min(), x_vals.max()], [y, y],
+#                 color=ALG_COLORS[algo], linewidth=1.8, zorder=4,
+#             )
+
+#             # Puntos individuales (distribución) sobre la línea
+#             ax.scatter(
+#                 x_vals, np.full_like(x_vals, y, dtype=float),
+#                 color="white", edgecolors=ALG_COLORS[algo],
+#                 linewidths=1.2, s=45, zorder=5,
+#             )
+
+#     ax.set_title("Number of Iterations until Termination", fontsize=11, fontweight="bold")
+#     ax.set_ylabel("")
+#     ax.set_xlabel("Iterations")
+#     ax.set_yticks(range(len(CASES)))
+#     ax.set_yticklabels([CASE_LABELS[c] for c in CASES], fontsize=9)
+#     ax.invert_yaxis()
+#     alg_legend(ax)
+#     fig.tight_layout()
+#     return fig
 
 
 def fig_iterations_boxplot(results_df):
@@ -497,24 +754,25 @@ def fig_iterations_vs_time(results_df, total_times_df):
             sub = df[(df["case_study"] == case) & (df["algorithm"] == alg)]
             ax.scatter(sub["iterations"], sub["total_min"],
                        color=ALG_COLORS[alg], marker=markers[case],
-                       s=80, alpha=0.85, edgecolors="white", linewidths=0.5)
+                       s=90, alpha=0.85, edgecolors="white", linewidths=0.6)
 
     for alg in ALG_ORDER:
         sub = df[df["algorithm"] == alg]
-        add_cov_ellipse(ax, sub["iterations"], sub["total_min"],
-                        color=ALG_COLORS[alg])
+        add_enclosing_ellipse(ax, sub["iterations"], sub["total_min"],
+                               color=ALG_COLORS[alg])
 
     alg_handles  = [mpatches.Patch(color=ALG_COLORS[a], label=a) for a in ALG_ORDER]
     case_handles = [Line2D([0], [0], marker=markers[c], color="gray", linestyle="None",
                            markersize=8, label=CASE_LABELS[c].replace("\n", " "))
                     for c in CASES]
-    leg1 = ax.legend(handles=alg_handles, loc="upper left", fontsize=8, title="Algorithm")
+    leg1 = ax.legend(handles=alg_handles, loc="upper left", fontsize=11, title="Algorithm", title_fontsize=12)
     ax.add_artist(leg1)
-    ax.legend(handles=case_handles, loc="lower right", fontsize=8, title="Case Study")
+    ax.legend(handles=case_handles, loc="lower right", fontsize=11, title="Case Study", title_fontsize=12)
 
-    ax.set_title("Iterations vs Total Computation Time (all 32 runs)", fontsize=11, fontweight="bold")
-    ax.set_xlabel("Iterations until Termination")
-    ax.set_ylabel("Total Time (min)")
+    ax.set_title("Iterations vs Total Computation Time (all 32 runs)", fontsize=14, fontweight="bold")
+    ax.set_xlabel("Iterations until Termination", fontsize=12)
+    ax.set_ylabel("Total Time (min)", fontsize=12)
+    ax.tick_params(axis="both", labelsize=11)
     fig.tight_layout()
     return fig
 
@@ -603,7 +861,7 @@ def main(csv_dir, output):
         ("Iterations until Termination",       fig_iterations(results_df)),
         ("Total Wall-Clock Time",               fig_total_time(total_times_df)),
         ("Time Breakdown per Component",        fig_time_breakdown(times_df)),
-        ("R2 Comparison",                       fig_r2(metrics_df)),
+        ("R2 Comparison",                       fig_r2(metrics_df, results_df)),
         ("Cumulative Time vs Iterations",       fig_wallclock_vs_iterations(times_df, results_df)),
         ("Iterations Grouped",                  fig_iterations_grouped(results_df)),
         ("Iterations Boxplot",                  fig_iterations_boxplot(results_df)),
@@ -621,7 +879,7 @@ def main(csv_dir, output):
     out_dir = os.path.dirname(os.path.abspath(output))
     for title, fig in figures:
         filename = title.lower().replace(" ", "_") + ".pdf"
-        fig.savefig(os.path.join(out_dir, filename), bbox_inches="tight")
+        fig.savefig(os.path.join(out_dir, filename), bbox_inches="tight", dpi=600)
         plt.close(fig)
         print(f"  ✓  {filename}")
 
@@ -631,7 +889,7 @@ def main(csv_dir, output):
         ("Iterations until Termination",       fig_iterations(results_df)),
         ("Total Wall-Clock Time",               fig_total_time(total_times_df)),
         ("Time Breakdown per Component",        fig_time_breakdown(times_df)),
-        ("R2 Comparison",                       fig_r2(metrics_df)),
+        ("R2 Comparison",                       fig_r2(metrics_df, results_df)),
         ("Cumulative Time vs Iterations",       fig_wallclock_vs_iterations(times_df, results_df)),
         ("Iterations Grouped",                  fig_iterations_grouped(results_df)),
         ("Iterations Boxplot",                  fig_iterations_boxplot(results_df)),
@@ -654,7 +912,7 @@ def main(csv_dir, output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Generate figures for LLM-guided SR paper")
-    parser.add_argument("--csv_dir", default="./Metrics_and_Times",       help="Directory with CSV files")
+    parser.add_argument("--csv_dir", default="./csv",       help="Directory with CSV files")
     parser.add_argument("--output",  default="figures.pdf", help="Output PDF path")
     args = parser.parse_args()
     main(args.csv_dir, args.output)

@@ -24,14 +24,9 @@ ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION = False
 # ============================================================================
 # Experimental Configuration
 # ============================================================================
-# Each run should use a dedicated folder name and iteration number.
-# Update these values for each new run/iteration based on MBDoE results.
-RUN_NAME = "RunWithLLM1"
-ITERATION_NUMBER = 1
-
-EXPERIMENTS_TO_RUN = [1, 2, 3]  # Update per iteration based on MBDoE selection
-BASE_DIR = f"ADOK+LLM/ADoK-S/Results_original/Bio/{RUN_NAME}/It{ITERATION_NUMBER}"
-SHARED_DATA_DIR = f"ADOK+LLM/ADoK-S/Results_original/Bio/{RUN_NAME}/Shared"
+EXPERIMENTS_TO_RUN = [1, 2, 3, 4]
+BASE_DIR = "ADOK+LLM/ADoK-S/Results_original/Bio/ExpSmallLLM4/It3"
+SHARED_DATA_DIR = "ADOK+LLM/ADoK-S/Results_original/Bio/ExpSmallLLM4/Shared"
 
 # If enabled, STEP 8 computes AIC only on this hold-out validation set.
 # These ICs are intentionally different from training ICs in ALL_INITIAL_CONDITIONS.
@@ -42,19 +37,18 @@ AIC_VALIDATION_INITIAL_CONDITIONS = {
     #"val_ic_2": np.array([1, 8, 2, 0.5]),
     #"val_ic_3": np.array([5, 3, 0, 0.5]),
 }
-VALIDATION_DIR = "ADOK+LLM/ADoK-S/Results/Bio/Validation"
+VALIDATION_DIR = "ADOK+LLM/ADoK-S/Results_original/Bio/Validation"
 
 # Ground truth model for comparison
 INCLUDE_GROUND_TRUTH_MODEL_IN_AIC = True
 GROUND_TRUTH_RATE_EQUATION = "0.5 * Sub/(2 + Sub) * (1 - B/(7 + B)) * B"
 GROUND_TRUTH_NUM_PARAMS = 3
 
-# Update ALL_INITIAL_CONDITIONS at each iteration using the initial conditions
-# selected from MBDoE after evaluating the two lowest-AIC models.
 ALL_INITIAL_CONDITIONS = {
     # Original initial conditions for experiments 1-5
     "ic_1": np.array([1, 8, 1]),
     "ic_2": np.array([0.5, 10, 0]),
+    #"ic_3": np.array([0.05, 2.5, 0])
     
     # Experiment 1 without LLM - Noise 0.1
     #"ic_3": np.array([0.1, 20, 5]),
@@ -76,7 +70,8 @@ ALL_INITIAL_CONDITIONS = {
 
     # Experiment 3 without LLM - Noise 0.1
     #"ic_3": np.array([0.79186245, 20, 5]),
-    #"ic_4": np.array([1.91566015, 2.27920224, 1.12613139])
+    #"ic_4": np.array([1.91566015, 2.27920224, 1.12613139]),
+    #"ic_5": np.array([0.05, 2.5, 0])
 
     # Experiment 4 without LLM - Noise 0.1
     #"ic_3": np.array([2, 20, 5]),
@@ -98,8 +93,49 @@ ALL_INITIAL_CONDITIONS = {
     #"ic_3": np.array([2, 20, 5]),
     #"ic_4": np.array([0.1, 5.68667756, 2.83686979])
 
-    # Experiment 7 with LLM
-    #"ic_3": np.array([2, 20, 3.78366488]),
+    # Experiment 1 only LLM
+    #"ic_3": np.array([0.7221737, 5.27514825, 0.70007931]),
+    #"ic_4": np.array([1.99928800, 1.98114144e+01, 8.34743944e-03]),
+    #"ic_5": np.array([1.99987515, 2.0011709,  0]),
+    #"ic_6": np.array([1.00052915e-01, 1.98560506e+01, 2.48850561e-04]),
+    #"ic_7": np.array([2, 20, 0]),
+    #"ic_8": np.array([2, 1.99999935e+01, 5.67348696e-04]),
+    #"ic_9": np.array([0.99474385, 3.54062699, 0.46831896]),
+    #"ic_10": np.array([0.1, 20, 0]),
+    #"ic_11": np.array([0.1, 20, 8.62948192e-07]),
+    #"ic_12": np.array([0.53545404, 19.99360885, 0.42363911]),
+    #"ic_13": np.array([0.22955828, 20, 0.60012308])
+
+    # Experiment 2 only LLM
+    #"ic_3": np.array([1.1397621, 20, 1.50067046]),
+    #"ic_4": np.array([2, 20, 0]),
+    #"ic_5": np.array([2, 20, 1.00788026]),
+    #"ic_6": np.array([1.21694484, 20, 5]),
+    #"ic_7": np.array([2, 4.64435768, 5 ])
+
+    # Experiment 4 only LLM
+    #"ic_3": np.array([1.22634026, 9.87339287, 3.58331989]),
+    #"ic_4": np.array([2, 20, 5]),
+    #"ic_5": np.array([2, 20, 0]),
+    #"ic_6": np.array([0.1, 20, 0]),
+    #"ic_7": np.array([0.73141146, 4.53875073, 2.36557925])
+
+    # Experiment 1 Smaller LLM
+    #"ic_3": np.array([0.5914507, 20, 5])
+
+    # Experiment 2 Smaller LLM
+    #"ic_3": np.array([0.34900957, 20, 5]),
+    #"ic_4": np.array([0.42958492, 3.23520152, 0.00459162]),
+    #"ic_5": np.array([ 0.25878878, 13.29499045, 4.05554807]),
+    #"ic_6": np.array([0.1, 7.41676259, 3.03229007])
+
+    # Experiment 3 Smaller LLM
+    #"ic_3": np.array([1.83702933, 2.0002863, 5]),
+    #"ic_4": np.array([0.17398646, 17.945895, 4.69853146])
+
+    # Experiment 4 Smaller LLM
+    "ic_3": np.array([2, 20, 5]),
+    "ic_4": np.array([0.39535082, 3.30429187, 5])
 }
 
 # ============================================================================

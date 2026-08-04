@@ -1,0 +1,14 @@
+
+⏱ TIMING SUMMARY
+======================================================================
+  STEP 1 (Data generation):                       0.01s
+  STEP 2 (Concentration SR):                    439.72s
+  STEP 3 (Concentration optimization):             1.62s
+  STEP 4 (Model comparison):                      0.00s
+  STEP 5 (Numerical derivatives):                 0.20s
+  STEP 6 (Rate SR):                             837.64s
+  STEP 7 (Rate model optimization):               1.89s
+  STEP 8 (AIC calculation):                       0.47s
+----------------------------------------------------------------------
+  TOTAL:                                       1283.47s
+======================================================================

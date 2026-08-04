@@ -1,0 +1,15 @@
+ Proposed Kinetic Equations:
+
+    1) $ \textbf{Rate Law}: r = \frac{k_1 \cdot B \cdot S}{(k_2 + S)(1 + k_3 \cdot P)} $
+
+    Justification: This form retains the core **Michaelis-Menten-type dependency on substrate (S)** and explicitly accounts for **product (P)-dependent inhibition** via a simple reciprocal relationship. Unlike the original candidate, it removes the fractional power on P ($P^{k_4}$) to simplify the model while preserving essential regulatory logic. The assumption of direct proportionality between P and the inhibitor strength implies a straightforward repression pathway (e.g., transcriptional regulators or transporters blocked by P), which is chemically intuitive in microbial systems.
+
+    2) $ \textbf{Rate Law}: r = \frac{k_1 \cdot B \cdot S}{(k_2 + S)} \left[ 1 - \frac{(k_3 \cdot P)}{(k_4 + P)}\right] $
+
+    Justification: This equation introduces a **competitive interaction between product and biomass** by incorporating a **saturation-based suppression term**. When **P ≫ k₄**, the bracketed term approaches zero, effectively halting growth—an outcome reminiscent of **end-product inhibition** seen in catabolic pathways. Compared to the original proposal (which included a power-law term), this version replaces the nonlinear inhibition with a hyperbolic decay in P, which provides smoother transitions near critical thresholds and is commonly encountered in enzyme-catalyzed processes governed by mass action principles.
+
+    3) $ \textbf{Rate Law}: r = \frac{k_1 \cdot B \cdot S}{(k_2 + S)\sqrt{1 + k_3 \cdot P}} $
+
+    Justification: By replacing the polynomial denominator with a **square root term dependent on P**, this modification ensures that inhibition grows gradually with increasing P while maintaining analytical tractability. The half-square relation prevents abrupt cessation of growth at any finite P, reflecting **partial resistance** to product buildup. This choice also avoids potential numerical instabilities associated with negative powers of P in the denominator. Although not strictly necessary for basic modeling purposes, the altered scaling allows exploration of intermediate behaviors between linear and fully saturated inhibition patterns.
+
+    All proposed formulations maintain adherence to fundamental enzymatic kinetics frameworks yet diverge sufficiently to address limitations identified in prior work. Each balances fidelity to biological realism against computational convenience, offering diverse options tailored toward varying degrees of system resolution requirements.

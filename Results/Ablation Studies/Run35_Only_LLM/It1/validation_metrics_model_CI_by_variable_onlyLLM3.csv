@@ -1,0 +1,16 @@
+Model,Variable,Subset,MAE,MSE,RMSE,R²,N_Points
+final_candidate_Bio_ExpOnlyLLM3,B,ALL,0.383975,0.711730,0.843641,0.987615,3600
+final_candidate_Bio_ExpOnlyLLM3,B,validation_border,0.407357,0.536738,0.732624,0.988794,900
+final_candidate_Bio_ExpOnlyLLM3,B,validation_inside,0.521159,1.856088,1.362383,0.955657,900
+final_candidate_Bio_ExpOnlyLLM3,B,validation_outside,0.308759,0.233921,0.483654,0.996608,900
+final_candidate_Bio_ExpOnlyLLM3,B,validation_outside50,0.298622,0.220175,0.469228,0.996906,900
+final_candidate_Bio_ExpOnlyLLM3,P,ALL,0.177159,0.116555,0.341401,0.989569,3600
+final_candidate_Bio_ExpOnlyLLM3,P,validation_border,0.175011,0.078640,0.280429,0.991932,900
+final_candidate_Bio_ExpOnlyLLM3,P,validation_inside,0.229621,0.296833,0.544824,0.958549,900
+final_candidate_Bio_ExpOnlyLLM3,P,validation_outside,0.150400,0.044260,0.210380,0.996615,900
+final_candidate_Bio_ExpOnlyLLM3,P,validation_outside50,0.153605,0.046485,0.215603,0.996840,900
+final_candidate_Bio_ExpOnlyLLM3,Sub,ALL,0.136287,0.045641,0.213638,0.998850,3600
+final_candidate_Bio_ExpOnlyLLM3,Sub,validation_border,0.142126,0.037926,0.194745,0.998948,900
+final_candidate_Bio_ExpOnlyLLM3,Sub,validation_inside,0.157675,0.092992,0.304946,0.996289,900
+final_candidate_Bio_ExpOnlyLLM3,Sub,validation_outside,0.120082,0.025639,0.160120,0.999284,900
+final_candidate_Bio_ExpOnlyLLM3,Sub,validation_outside50,0.125264,0.026009,0.161272,0.999579,900

@@ -38,6 +38,10 @@ from concentration_models import (
 from rate_models import build_rate_models, run_rate_sr
 from evaluation import compare_rate_models_all_experiments, save_best_rate_models
 from plotting import plot_final_best_rate_model
+from result_saver import (
+    save_experiment_data_json,
+    save_model_evaluation_snapshot,
+)
 
 
 def main():
@@ -222,6 +226,40 @@ def main():
     with open(output_rate_file, "w") as f:
         json.dump(best_rate_models, f, indent=4)
     print(f"  ✓ Results saved to {output_rate_file}\n")
+
+    save_experiment_data_json(
+        output_path=f"{BASE_DIR}/Global/experiment_data.json",
+        in_silico_data=in_silico_data,
+        no_noise_data=no_noise_data,
+        initial_conditions=initial_conditions,
+        experiments=EXPERIMENTS_TO_RUN,
+        metadata={
+            "pipeline_step": "main",
+            "use_holdout_validation": USE_HOLDOUT_VALIDATION_FOR_AIC,
+            "experiments": EXPERIMENTS_TO_RUN,
+        },
+    )
+    save_experiment_data_json(
+        output_path=os.path.join(SHARED_DATA_DIR, "synthetic_data_step1.json"),
+        in_silico_data=in_silico_data,
+        no_noise_data=no_noise_data,
+        initial_conditions=initial_conditions,
+        experiments=EXPERIMENTS_TO_RUN,
+        metadata={
+            "pipeline_step": "main",
+            "use_holdout_validation": USE_HOLDOUT_VALIDATION_FOR_AIC,
+            "experiments": EXPERIMENTS_TO_RUN,
+        },
+    )
+    save_model_evaluation_snapshot(
+        results=best_rate_models,
+        output_path=f"{BASE_DIR}/Global/model_evaluation_results.json",
+        experiments=EXPERIMENTS_TO_RUN,
+        metadata={
+            "pipeline_step": "main",
+            "use_holdout_validation": USE_HOLDOUT_VALIDATION_FOR_AIC,
+        },
+    )
 
     # Summary and visualization
     if best_rate_models:

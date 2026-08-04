@@ -7,9 +7,9 @@ ml load Python/3.11.5-GCCcore-13.2.0
 
 source ~/venv/ADOKvenv/bin/activate 
 
-cp $PBS_O_WORKDIR/LLM_call_ADoK_S_2_Bio1.py $TMPDIR
+cp $PBS_O_WORKDIR/LLM_call_Bio.py $TMPDIR
 
-python $TMPDIR/LLM_call_ADoK_S_2_Bio1.py
+python $TMPDIR/LLM_call_Bio.py
 
 mv $TMPDIR/Analysis_results_Bio1.txt $PBS_O_WORKDIR
 mv $TMPDIR/Kinetic_law_results_Bio1.txt $PBS_O_WORKDIR

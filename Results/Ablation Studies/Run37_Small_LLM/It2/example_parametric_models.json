@@ -1,0 +1,47 @@
+{
+    "candidate_1": {
+        "equation": "k1*B*(Sub**k2)/(k3*(Sub**k4)+k5*(B**k6))",
+        "initial_params": [1,1,1,1,1,1]
+    },
+    "candidate_2": {
+        "equation": "k1*(Sub-k2)*B/((k3+B)*(k4+Sub))",
+        "initial_params": [1,1,1,1]
+    },
+    "candidate_3": {
+        "equation": "k1*B*(Sub**k2)/((k3+(Sub**k4)*(k5+(B**k6))",
+        "initial_params": [1,1,1,1,1,1]
+    },
+    "candidate_4": {
+        "equation": "k1*B*Sub/(Sub+k2)",
+        "initial_params": [1,1]
+    },
+    "candidate_5": {
+        "equation": "k1*B*(1-k2*Sub)*(1-k3*B)",
+        "initial_params": [1,1,1]
+    },
+    "candidate_6": {
+        "equation": "k1*B*Sub/((1+k2*Sub)*(1+k3*B))",
+        "initial_params": [1,1,1]
+    },
+    "candidate_7": {
+        "equation": "k1*(B**k2)*(Sub**k3)/((B+k4)*(Sub+k5)**k6)",
+        "initial_params": [1,1,1,1,1,1]
+    },
+    "candidate_8": {
+        "equation": "k1*B*Sub/((1+k2*B)*(1+k3*Sub))",
+        "initial_params": [1,1,1]
+    },
+    "candidate_9": {
+        "equation": "k1*(B**k2)*(Sub**k3)/(((Sub+k4)**k5)*(1+k6*P))",
+        "initial_params": [1,1,1,1,1,1]
+    },
+    "candidate_10": {
+        "equation": "k1*(Sub**k2)*(B**k3)",
+        "initial_params": [1,1,1]
+    },
+    "candidate_11": {
+        "equation": "k1*B*(Sub-k2)/((k3*Sub+k4)*(1+k5*P))",
+        "initial_params": [1,1,1,1,1]
+    }
+    
+}

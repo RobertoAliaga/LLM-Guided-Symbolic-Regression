@@ -1,0 +1,30 @@
+[
+    {
+        "equation": "k1*B*Sub/((k2+Sub) * (1+k3*P))",
+        "equation_param": "0.438841*B*Sub/((1.390841+Sub) * (1+0.328153*P))",
+        "nll": 28.48728538869142,
+        "num_params": 3,
+        "aic": 62.97457077738284
+    },
+    {
+        "equation": "k1*B*(Sub/(k2+Sub) - k3*P/(k4+P))",
+        "equation_param": "0.446520*B*(Sub/(2.942332+Sub) - 1.166552*P/(9.737385+P))",
+        "nll": 68.17825980039224,
+        "num_params": 4,
+        "aic": 144.35651960078448
+    },
+    {
+        "equation": "k1*B*Sub/(k2+Sub)",
+        "equation_param": "0.530930*B*Sub/(10.000000+Sub)",
+        "nll": 176.17262612100996,
+        "num_params": 2,
+        "aic": 356.3452522420199
+    },
+    {
+        "equation": "k1*B*(Sub**k2)/(1+(Sub**k2))",
+        "equation_param": "0.279820*B*(Sub**0.662102)/(1+(Sub**0.662102))",
+        "nll": 266.397516493959,
+        "num_params": 2,
+        "aic": 536.795032987918
+    }
+]

@@ -1,0 +1,117 @@
+{
+    "generated_at": "2026-07-28T17:11:35.192920Z",
+    "experiments": [
+        1,
+        2,
+        3
+    ],
+    "results": [
+        {
+            "model_name": "candidate_4",
+            "equation": "k1*B*Sub/(k2 + Sub + k3*P)",
+            "optimized_equation": "0.461696*B*Sub/(5.253919 + Sub + 0.875866*P)",
+            "optimized_params": [
+                0.46169565520078754,
+                5.253919452132083,
+                0.8758660090955863
+            ],
+            "num_params": 3,
+            "nll": 184.38846847541004,
+            "aic": 374.7769369508201,
+            "type": "parametric",
+            "rank": 1,
+            "delta_aic": 0.0
+        },
+        {
+            "model_name": "candidate_6",
+            "equation": "k1*B*Sub/(k2 + Sub) * (1-k3*P)",
+            "optimized_equation": "0.346406*B*Sub/(0.752354 + Sub) * (1-0.092747*P)",
+            "optimized_params": [
+                0.34640635420755295,
+                0.7523539447254028,
+                0.09274695899145372
+            ],
+            "num_params": 3,
+            "nll": 193.89972696131514,
+            "aic": 393.7994539226303,
+            "type": "parametric",
+            "rank": 2,
+            "delta_aic": 19.022516971810205
+        },
+        {
+            "model_name": "candidate_1",
+            "equation": "k1*B*Sub/((k2+Sub)*(1 + k3*P))",
+            "optimized_equation": "0.787810*B*Sub/((6.130609+Sub)*(1 + 0.322917*P))",
+            "optimized_params": [
+                0.7878102514300425,
+                6.13060913025885,
+                0.3229172737490413
+            ],
+            "num_params": 3,
+            "nll": 264.83152928438705,
+            "aic": 535.6630585687741,
+            "type": "parametric",
+            "rank": 3,
+            "delta_aic": 160.88612161795402
+        },
+        {
+            "model_name": "candidate_5",
+            "equation": "k1*B*Sub/(k2 + Sub) + k3/((1+k4*P)**k5)",
+            "optimized_equation": "0.331218*B*Sub/(4.875731 + Sub) + 7.255542/((1+6.887009*P)**5.198667)",
+            "optimized_params": [
+                0.33121782365405705,
+                4.8757312457883435,
+                7.25554249619029,
+                6.8870091194821885,
+                5.198667355389956
+            ],
+            "num_params": 5,
+            "nll": 306.7911787969533,
+            "aic": 623.5823575939066,
+            "type": "parametric",
+            "rank": 4,
+            "delta_aic": 248.80542064308656
+        },
+        {
+            "model_name": "candidate_2",
+            "equation": "k1*B*Sub/(((k2+Sub)**k3)*(1+k4*P))",
+            "optimized_equation": "0.966699*B*Sub/(((1.019418+Sub)**1.013820)*(1+1.015805*P))",
+            "optimized_params": [
+                0.9666991769798571,
+                1.0194183960929821,
+                1.0138204316759774,
+                1.0158054217996921
+            ],
+            "num_params": 4,
+            "nll": 389.6778412010386,
+            "aic": 787.3556824020772,
+            "type": "parametric",
+            "rank": 5,
+            "delta_aic": 412.5787454512571
+        },
+        {
+            "model_name": "candidate_3",
+            "equation": "k1*B*Sub/(k2 + Sub) * (1-P/(k3*B))",
+            "optimized_equation": "0.101152*B*Sub/(9.999999 + Sub) * (1-P/(-0.295403*B))",
+            "optimized_params": [
+                0.10115231000327093,
+                9.999998618859966,
+                -0.2954033211727166
+            ],
+            "num_params": 3,
+            "nll": 421.4143956454086,
+            "aic": 848.8287912908172,
+            "type": "parametric",
+            "rank": 6,
+            "delta_aic": 474.05185433999713
+        }
+    ],
+    "metadata": {
+        "source": "model_evaluation",
+        "n_starts": 10,
+        "init_range": [
+            0.0,
+            10.0
+        ]
+    }
+}

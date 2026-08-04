@@ -1,0 +1,21 @@
+
+
+
+
+Proposed Kinetic Equation 1:  
+$$
+r_1 = \frac{k_1 B \text{Sub}}{(k_2 + \text{Sub})(1 + k_3 \text{P}^{k_4})}
+$$  
+**Justification**: This retains the optimal form from Candidate 1, incorporating both **substrate saturation** and **sublinear product inhibition**. The variables align with the reaction network, and the statistical support validates its reliability. No modifications are necessary.
+
+Proposed Kinetic Equation 2:  
+$$
+r_2 = \frac{k_1 B \text{Sub}}{(k_2 + \text{Sub})(1 + k_3 \text{P}^{k_4})} + \frac{k_5}{1 + k_6 B}
+$$  
+**Justification**: This extends Candidate 1 by adding a **baseline term** accounting for residual growth at very low biomass concentrations (e.g., lag phase or maintenance energy requirements). While Candidate 1 assumes zero growth without sufficient $B$, this modification introduces a small constant flux under physiological limits, improving adherence to low-concentration behaviors often observed experimentally.
+
+Proposed Kinetic Equation 3:  
+$$
+r_3 = \frac{k_1 B \text{Sub}}{(k_2 + \text{Sub})(1 + k_3 \text{P}^{k_4})} \cdot \left(1 - \frac{\text{P}}{K_P}\right)
+$$  
+**Justification**: This introduces a **saturation threshold** for product accumulation, preventing negative growth rates when $\text{P} > K_P$. Unlike pure reciprocal inhibition, this ensures that product never completely halts biomass synthesis, which matches the observation that microbes often continue growing until external limitations arise (e.g., nutrient exhaustion).
