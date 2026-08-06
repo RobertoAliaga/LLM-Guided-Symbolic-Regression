@@ -1,9 +1,11 @@
 # Modular_Isomerisation
 
-This folder contains a modular workflow for the Isomerisation case study. It supports:
+This folder contains the modular workflow for the isomerisation case study. The current implementation is a full symbolic-regression pipeline with an optional LLM-guided analysis step after the initial SR search.
+
+It can be run in two ways:
 
 - Pure SR: run the symbolic-regression pipeline only.
-- SR + LLM: run the SR pipeline first, then use the LLM prompt script to analyze and propose new kinetic models.
+- SR + LLM: run the SR pipeline first, then use the LLM prompt script to analyze the best-rate models and propose new kinetic forms.
 
 ## 1. Prerequisites
 
@@ -14,7 +16,29 @@ This folder contains a modular workflow for the Isomerisation case study. It sup
 python -m pip install -r ../../requirements.txt
 ```
 
-## 2. Quick start: pure SR
+If you are already in the repository root, you can also use:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+## 2. Current workflow in main.py
+
+The entry point now performs the following steps:
+
+1. Load or generate synthetic concentration data for the requested experiments.
+2. Run symbolic regression on concentration profiles.
+3. Optionally optimize concentration-model parameters.
+4. Rank concentration models by AIC per experiment/species.
+5. Compute numerical derivatives from the best concentration models.
+6. Run symbolic regression on the global rate model.
+7. Optimize the rate-model parameters.
+8. Rank final rate candidates by AIC, optionally using a hold-out validation set.
+9. Save JSON snapshots and generate the final plot.
+
+This means the workflow is no longer just a single SR call. It now includes model building, optimization, validation-style ranking, and result persistence.
+
+## 3. Quick start: pure SR
 
 1. Open the folder:
 
@@ -22,11 +46,13 @@ python -m pip install -r ../../requirements.txt
 cd "LLM-guided-SR/Modular_Isomerisation"
 ```
 
-2. Review and adjust the settings in `config.py` if needed, especially:
-   - `EXPERIMENTS_TO_RUN`
-   - `BASE_DIR`
-   - `SHARED_DATA_DIR`
-   - `ALL_INITIAL_CONDITIONS`
+2. Review and adjust the settings in config.py if needed, especially:
+   - EXPERIMENTS_TO_RUN
+   - BASE_DIR
+   - SHARED_DATA_DIR
+   - ALL_INITIAL_CONDITIONS
+   - ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION
+   - USE_HOLDOUT_VALIDATION_FOR_AIC
 
 3. Run the pipeline:
 
@@ -34,31 +60,57 @@ cd "LLM-guided-SR/Modular_Isomerisation"
 python main.py
 ```
 
-4. The workflow will generate the ranking of the best rate models and the associated plots in the output directory configured in `config.py`.
+4. The workflow will generate the ranking of the best rate models and the associated plots in the output directory configured in config.py.
 
-## 3. Quick start: SR + LLM
+## 4. Important configuration flags
+
+The updated config.py includes several options worth being aware of:
+
+- ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION: switches the optional parameter-optimization step for concentration models on or off.
+- USE_HOLDOUT_VALIDATION_FOR_AIC: if enabled, the AIC ranking is computed on a hold-out validation set rather than on the training experiments. The default is False.
+- AIC_VALIDATION_EXPERIMENTS and AIC_VALIDATION_INITIAL_CONDITIONS: define the validation experiments and initial conditions for the hold-out AIC mode.
+- INCLUDE_GROUND_TRUTH_MODEL_IN_AIC: adds the known ground-truth kinetic equation to the AIC comparison.
+- GROUND_TRUTH_RATE_EQUATION and GROUND_TRUTH_NUM_PARAMS: define the ground-truth benchmark that is compared against the SR candidates.
+
+## 5. Main outputs
+
+Running main.py produces JSON outputs such as:
+
+- BASE_DIR/Global/best_rate_models_all_experiments.json
+- BASE_DIR/Global/best_rate_models_validation.json when validation mode is used
+- BASE_DIR/Global/experiment_data.json
+- BASE_DIR/Global/model_evaluation_results.json
+- SHARED_DATA_DIR/synthetic_data_step1.json
+- SHARED_DATA_DIR/synthetic_data_step1.npz
+
+## 6. Quick start: SR + LLM
 
 1. Run the pure SR workflow first as described above.
-2. Make sure the file `best_rate_models_all_experiments.json` has been generated.
-3. From the repository root, run the LLM prompt script for this case:
+2. Make sure the file best_rate_models_all_experiments.json (or best_rate_models_validation.json if validation mode is enabled) has been generated.
+3. From the repository root, open the prompt folder and run the matching script for this case:
 
 ```bash
-python "LLM Prompts/LLM_call_SI.py"
+cd "LLM Prompts"
+python LLM_call_SI.py
 ```
 
-4. If the script cannot find the JSON file, edit the hard-coded path in `LLM Prompts/LLM_call_SI.py` and point it to your generated JSON file.
-5. The LLM script will analyze the top SR models and propose a new kinetic equation.
+4. If the script cannot find the JSON file, edit the hard-coded path in the corresponding script inside the LLM Prompts folder and point it to your generated JSON file.
+5. The LLM script analyzes the top SR models and proposes a new kinetic equation.
 
-## 4. Main files
+## 7. Main files
 
-- `config.py` – experiment setup, paths, and model options
-- `main.py` – full workflow entry point
-- `concentration_models.py` – concentration-model SR and fitting
-- `rate_models.py` – rate-model SR and fitting
-- `evaluation.py` – model comparison and ranking
-- `plotting.py` – output visualization
+- config.py – experiment setup, paths, optimization flags, AIC validation options, and the ground-truth model settings.
+- main.py – full workflow entry point and orchestration of the pipeline.
+- concentration_models.py – concentration-model symbolic regression and optional parameter optimization.
+- rate_models.py – rate-model symbolic regression and parameter fitting.
+- evaluation.py – model comparison and ranking.
+- plotting.py – output visualization.
+- result_saver.py – persistence of experiment data and evaluation snapshots.
+- MBDoE.py – model-based design-of-experiments utility for comparing symbolic models with ODE-solving optimization routines.
 
-## 5. Notes
+## 8. Notes
 
 - The SR-only mode does not require any LLM call.
 - The SR + LLM mode is useful when you want the LLM to inspect the SR-generated equations and suggest more chemically plausible alternatives.
+- If you want to change the case study configuration, update config.py before running main.py.
+- MBDoE.py is currently a supporting utility for experiment-design-style optimization and is not the main pipeline entry point.
