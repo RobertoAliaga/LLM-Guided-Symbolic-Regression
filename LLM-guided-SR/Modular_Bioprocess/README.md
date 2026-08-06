@@ -66,7 +66,7 @@ python main.py
 The updated config.py includes several options worth being aware of:
 
 - ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION: switches the optional parameter-optimization step for concentration models on or off.
-- USE_HOLDOUT_VALIDATION_FOR_AIC: if enabled, the AIC ranking is computed on a hold-out validation set rather than on the training experiments. The default is False.
+- USE_HOLDOUT_VALIDATION_FOR_AIC: if enabled, the AIC ranking is computed on a hold-out validation set rather than on the training experiments. The default is False. This hold-out set is different from the regular validation outputs and should not be confused with files such as best_rate_models_validation.json.
 - AIC_VALIDATION_EXPERIMENTS and AIC_VALIDATION_INITIAL_CONDITIONS: define the validation experiments and initial conditions for the hold-out AIC mode.
 - INCLUDE_GROUND_TRUTH_MODEL_IN_AIC: adds the known ground-truth kinetic equation to the AIC comparison.
 - GROUND_TRUTH_RATE_EQUATION and GROUND_TRUTH_NUM_PARAMS: define the ground-truth benchmark that is compared against the SR candidates.
@@ -80,7 +80,7 @@ The symbolic models passed into MBDoE at each iteration are kept in the correspo
 Running main.py produces JSON outputs such as:
 
 - BASE_DIR/Global/best_rate_models_all_experiments.json
-- BASE_DIR/Global/best_rate_models_validation.json when validation mode is used
+- BASE_DIR/Global/best_rate_models_validation.json only when a separate validation-style output is explicitly requested by the workflow; in the default setup, the AIC comparison should be performed on the same training set and this file should not be generated
 - BASE_DIR/Global/experiment_data.json
 - BASE_DIR/Global/model_evaluation_results.json
 - SHARED_DATA_DIR/synthetic_data_step1.json
