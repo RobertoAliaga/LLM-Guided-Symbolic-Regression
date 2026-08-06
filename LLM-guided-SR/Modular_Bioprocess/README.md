@@ -66,7 +66,7 @@ python main.py
 The updated config.py includes several options worth being aware of:
 
 - ENABLE_CONCENTRATION_PARAMETER_OPTIMIZATION: switches the optional parameter-optimization step for concentration models on or off.
-- USE_HOLDOUT_VALIDATION_FOR_AIC: if enabled, the AIC ranking is computed on a hold-out validation set rather than on the training experiments. The default is False. This hold-out set is different from the regular validation outputs and should not be confused with files such as best_rate_models_validation.json.
+- USE_HOLDOUT_VALIDATION_FOR_AIC: if enabled, the AIC ranking is computed on a hold-out validation set rather than on the training experiments. The default is False. This hold-out set is different from the regular validation outputs and should not be confused with files such as best_rate_models_validation.json. In this project, the term "validation" in the model-selection workflow is not the same as the validation set used later for MAE, MSE, and R² metrics, which is handled in confidence_intervals.py, compute_validation_metrics.py, and generate_validation_data.py.
 - AIC_VALIDATION_EXPERIMENTS and AIC_VALIDATION_INITIAL_CONDITIONS: define the validation experiments and initial conditions for the hold-out AIC mode.
 - INCLUDE_GROUND_TRUTH_MODEL_IN_AIC: adds the known ground-truth kinetic equation to the AIC comparison.
 - GROUND_TRUTH_RATE_EQUATION and GROUND_TRUTH_NUM_PARAMS: define the ground-truth benchmark that is compared against the SR candidates.
@@ -91,7 +91,7 @@ The exact file names depend on the configuration in config.py and whether hold-o
 ## 6. Quick start: SR + LLM
 
 1. Run the pure SR workflow first as described above.
-2. Make sure the file best_rate_models_all_experiments.json (or best_rate_models_validation.json if validation mode is enabled) has been generated.
+2. Make sure the file best_rate_models_all_experiments.json has been generated. In the default workflow, the AIC comparison is performed on the training set and best_rate_models_validation.json should not be generated.
 3. From the repository root, open the prompt folder and run the matching script for this case:
 
 ```bash
@@ -120,3 +120,4 @@ python LLM_call_Bio.py
 - The SR + LLM mode adds a second step in which the LLM reviews the best SR-generated equations and proposes new kinetic forms.
 - If you want to change the case study configuration, update config.py before running main.py.
 - MBDoE.py is currently a supporting utility for experiment-design-style optimization and is not the main pipeline entry point.
+- The MAE, MSE, and R² metrics are produced through the validation utilities in confidence_intervals.py, compute_validation_metrics.py, and generate_validation_data.py, and are separate from the AIC-related validation terminology used in this README.
