@@ -1,7 +1,7 @@
-numpy
-pandas
-pySR
-sympy
-numdifftools
-scipy
-matplotlib
+numpy==2.4.2
+pandas==2.3.3
+pysr==1.5.9
+sympy==1.14.0
+numdifftools==0.9.42
+scipy==1.17.0
+matplotlib==3.10.8
