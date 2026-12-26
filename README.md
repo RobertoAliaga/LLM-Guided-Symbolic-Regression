@@ -4,7 +4,7 @@
 
 Kinetic model discovery is a key challenge in chemical engineering, where accurate rate expressions are essential for understanding and controlling chemical and biological processes. This repository contains an LLM-guided symbolic regression (SR) framework for automated kinetic model discovery. It combines SR-generated candidates with LLM-based physicochemical critique and candidate generation to guide the search toward plausible, interpretable kinetic expressions.
 
-Across four in silico case studies, the approach reduced the iterations required to identify the ground-truth model by 41.8–71.8% compared with a state-of-the-art SR framework, while maintaining equivalent predictive performance (R² > 0.96).
+Across four in silico case studies, the approach reduced the iterations required to identify the ground-truth model by 31.0–71.8% compared with a state-of-the-art SR framework, while maintaining equivalent predictive performance (R² > 0.96).
 
 ## Repository layout
 
