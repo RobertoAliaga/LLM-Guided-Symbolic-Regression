@@ -90,7 +90,7 @@ The exact file names depend on the configuration in config.py and whether hold-o
 
 ## 6. LLM-guided analysis
 
-The current checkout does not include prompt scripts in `LLM Prompts/`, so the optional LLM analysis cannot be launched from this repository as-is. `main.py` runs the SR pipeline and saves the candidate models; an LLM follow-up requires a separately supplied prompt script that reads those results.
+The standalone prompt scripts are in [`LLM Prompts/4_Bio/`](../../LLM%20Prompts/4_Bio/) and are not launched by `main.py`. Review each script and its model-access configuration before running it. The SR entry point runs and saves the candidate models independently of the prompt workflow.
 
 ## 7. Main files
 
@@ -107,7 +107,7 @@ The current checkout does not include prompt scripts in `LLM Prompts/`, so the o
 ## 8. Notes
 
 - The SR-only mode does not require any LLM call.
-- An SR + LLM workflow requires a separate prompt script; none is included in the current checkout.
+- The standalone prompt scripts are maintained in `LLM Prompts/4_Bio/`; they are separate from the SR entry point.
 - If you want to change the case study configuration, update config.py before running main.py.
 - MBDoE.py is currently a supporting utility for experiment-design-style optimization and is not the main pipeline entry point.
 - The MAE, MSE, and R² metrics are produced through the validation utilities in confidence_intervals.py, compute_validation_metrics.py, and generate_validation_data.py, and are separate from the AIC-related validation terminology used in this README.

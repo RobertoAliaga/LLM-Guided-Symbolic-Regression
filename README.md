@@ -21,9 +21,11 @@ Each folder contains a modular Python pipeline, with `config.py` for experiment 
 
 Other project materials:
 
+- [`LLM Prompts/`](LLM%20Prompts/) contains prompt/model scripts grouped by case study and ablation.
+- [`PBS Files/`](PBS%20Files/) contains the corresponding HPC job scripts.
 - [`Metrics_and_Times/`](Metrics_and_Times/) contains per-case metric and runtime tables.
 - [`Statistical_tests/`](Statistical_tests/) contains statistical test scripts and results.
-- [`Figures/figures.pdf`](Figures/figures.pdf) collects project figures.
+- [`Figures/`](Figures/) contains plotting scripts and the collected project figures.
 - [`Non-Oracle/`](Non-Oracle/) contains non-oracle evaluation scripts, criteria, and results.
 
 ## Setup and run
@@ -50,7 +52,7 @@ python main.py
 
 Check `config.py` before running to set the experiments, initial conditions, and output directories. Results are written to the configured paths (such as `BASE_DIR` and `SHARED_DATA_DIR`).
 
-The case-study `main.py` files run the SR workflow. The `LLM Prompts/` directory in this checkout does not contain prompt scripts, so the optional LLM prompting step is not directly runnable from this checkout.
+The case-study `main.py` files run the SR workflow. The scripts in `LLM Prompts/` are separate LLM workflows and are not launched by those entry points; review each script and its model-access configuration before running it. The matching HPC job files are in `PBS Files/`.
 
 ## Reference
 

@@ -26,4 +26,4 @@ Review `config.py` before running. It defines the species, ground-truth rate equ
 
 The AIC hold-out option controls model selection. `MBDoE.py` is a supporting experiment-design utility, not the pipeline entry point.
 
-The current checkout does not include LLM prompt scripts. `main.py` runs the SR pipeline; an LLM follow-up requires a separately supplied script.
+LLM prompt scripts are available separately under [`LLM Prompts/`](../../LLM%20Prompts/1_HoT/); they are not launched by `main.py`. Review the scripts and their model-access configuration before running them.
