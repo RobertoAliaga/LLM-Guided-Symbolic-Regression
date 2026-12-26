@@ -1,7 +1,0 @@
-{
-    "final_candidate_Bio_Exp25_without_LLM": {
-        "equation": "k1*B*Sub/((B + k2)*(Sub + k3))",
-        "param_values": [3.7441788, 7.9387236, 1.9452323],
-        "param_names": ["k1", "k2", "k3"]
-    }
-}

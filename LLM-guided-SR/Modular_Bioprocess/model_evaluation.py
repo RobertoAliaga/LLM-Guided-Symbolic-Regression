@@ -4,6 +4,7 @@ Loads data from Step 1, optimizes parametric models, and compares with SR models
 """
 
 import json
+import os
 import sys
 import warnings
 import numpy as np
@@ -12,6 +13,7 @@ from scipy.optimize import minimize
 from config import SPECIES, STOICH_COEFFS, BASE_DIR, SHARED_DATA_DIR
 from evaluation import NLL_kinetics
 from rate_models import simulate_concentrations_from_rate
+from result_saver import save_model_evaluation_snapshot
 
 
 def load_synthetic_data(data_file):
@@ -43,6 +45,22 @@ def load_sr_models(sr_file):
         return []
 
 
+def serialize_model_results(results):
+    """Convert evaluation results into the JSON schema expected by the LLM pipeline."""
+    serialized = []
+    for result in results:
+        serialized.append(
+            {
+                "equation": result.get("equation") or result.get("optimized_equation") or "",
+                "equation_param": result.get("equation_param") or result.get("optimized_equation") or result.get("equation") or "",
+                "nll": float(result.get("nll", 1e99)),
+                "num_params": int(result.get("num_params", 0)),
+                "aic": float(result.get("aic", 1e99)),
+            }
+        )
+    return serialized
+
+
 def optimize_model_parameters(
     equation,
     initial_params,
@@ -64,10 +82,12 @@ def optimize_model_parameters(
 
     def objective(params):
         """Objective: minimize NLL across all experiments."""
-        # Replace ? with optimized parameters in equation
+        # Replace each symbolic parameter everywhere in the equation so repeated constants
+        # share the same optimized value across the whole expression.
         opt_equation = equation
         for i, p in enumerate(params):
-            opt_equation = opt_equation.replace(f"k{i+1}", str(p), 1)
+            token = f"k{i+1}"
+            opt_equation = opt_equation.replace(token, str(p))
         
         total_nll = 0.0
         for exp in experiments:
@@ -184,7 +204,8 @@ def evaluate_models(
             # Build optimized equation
             opt_equation = equation
             for i, p in enumerate(opt_params):
-                opt_equation = opt_equation.replace(f"k{i+1}", f"{p:.6f}", 1)
+                token = f"k{i+1}"
+                opt_equation = opt_equation.replace(token, f"{p:.6f}")
             
             results.append({
                 "model_name": model_name,
@@ -290,6 +311,7 @@ def run_model_evaluation(
     verbose=True,
     n_starts=10,
     init_range=(0.0, 10.0),
+    output_json=None,
 ):
     """
     Run model evaluation with parameter optimization and comparison with SR models.
@@ -435,6 +457,30 @@ def run_model_evaluation(
             print(f"  Delta AIC: {r['delta_aic']:.2f}")
         
         print("\n" + "="*70)
+
+    serialized_results = serialize_model_results(results)
+    if output_json is None:
+        output_json = os.path.join(os.path.dirname(__file__), "model_evaluation_results.json")
+
+    if output_json:
+        output_dir = os.path.dirname(output_json)
+        if output_dir:
+            os.makedirs(output_dir, exist_ok=True)
+        with open(output_json, "w") as f:
+            json.dump(serialized_results, f, indent=4)
+        if verbose:
+            print(f"✓ Saved JSON results to {output_json}")
+
+    save_model_evaluation_snapshot(
+        results=results,
+        output_path=os.path.join(os.path.dirname(output_json or __file__), "model_evaluation_results.json"),
+        experiments=experiments,
+        metadata={
+            "source": "model_evaluation",
+            "n_starts": n_starts,
+            "init_range": list(init_range),
+        },
+    )
     
     return results
 
@@ -457,10 +503,12 @@ if __name__ == "__main__":
     else:
         experiments = None
 
+    output_json = sys.argv[3] if len(sys.argv) > 3 else None
+
     start_time = time.perf_counter()
 
     # Run evaluation
-    run_model_evaluation(models_file=models_file, experiments=[1,2])
+    run_model_evaluation(models_file=models_file, experiments=experiments or [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], output_json=output_json)
 
     elapsed_time = time.perf_counter() - start_time
     print(f"\nElapsed time: {elapsed_time:.2f} s")

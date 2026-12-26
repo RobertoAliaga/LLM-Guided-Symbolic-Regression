@@ -53,7 +53,7 @@ def optimize_model_parameters(
     init_range=(0.0, 10.0),
     random_seed=None,
 ):
-    """Optimize model parameters using L-BFGS-B on all experiments with multistart.
+    """Optimize model parameters using Nelder-Mead on all experiments with multistart.
 
     n_starts: number of random starts (first start will use provided initial_params).
     init_range: tuple (low, high) for sampling random initial parameter values.
@@ -252,7 +252,7 @@ def optimize_model_parameters(
     init_range=(0.0, 10.0),
     random_seed=None,
 ):
-    """Optimize model parameters using L-BFGS-B on all experiments with multistart.
+    """Optimize model parameters using Nelder-Mead on all experiments with multistart.
 
     n_starts: number of random starts (first start will use provided initial_params).
     init_range: tuple (low, high) for sampling random initial parameter values.

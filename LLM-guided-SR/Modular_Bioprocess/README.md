@@ -9,7 +9,7 @@ It can be run in two ways:
 
 ## 1. Prerequisites
 
-- Python 3.9+ (Python 3.10 or 3.11 is recommended)
+- Python 3.11, as specified by the repository's `environment.yml`
 - Install the required packages from the repository root:
 
 ```bash
@@ -88,19 +88,9 @@ Running main.py produces JSON outputs such as:
 
 The exact file names depend on the configuration in config.py and whether hold-out validation is enabled.
 
-## 6. Quick start: SR + LLM
+## 6. LLM-guided analysis
 
-1. Run the pure SR workflow first as described above.
-2. Make sure the file best_rate_models_all_experiments.json has been generated. In the default workflow, the AIC comparison is performed on the training set and best_rate_models_validation.json should not be generated.
-3. From the repository root, open the prompt folder and run the matching script for this case:
-
-```bash
-cd "LLM Prompts"
-python LLM_call_Bio.py
-```
-
-4. If the script cannot find the JSON file, edit the hard-coded path inside the corresponding script in the LLM Prompts folder and point it to the generated result.
-5. The LLM script analyzes the best SR candidates and writes its output to the temporary directory or current working directory, depending on the execution environment.
+The current checkout does not include prompt scripts in `LLM Prompts/`, so the optional LLM analysis cannot be launched from this repository as-is. `main.py` runs the SR pipeline and saves the candidate models; an LLM follow-up requires a separately supplied prompt script that reads those results.
 
 ## 7. Main files
 
@@ -117,7 +107,7 @@ python LLM_call_Bio.py
 ## 8. Notes
 
 - The SR-only mode does not require any LLM call.
-- The SR + LLM mode adds a second step in which the LLM reviews the best SR-generated equations and proposes new kinetic forms.
+- An SR + LLM workflow requires a separate prompt script; none is included in the current checkout.
 - If you want to change the case study configuration, update config.py before running main.py.
 - MBDoE.py is currently a supporting utility for experiment-design-style optimization and is not the main pipeline entry point.
 - The MAE, MSE, and R² metrics are produced through the validation utilities in confidence_intervals.py, compute_validation_metrics.py, and generate_validation_data.py, and are separate from the AIC-related validation terminology used in this README.

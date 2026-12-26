@@ -1,0 +1,11 @@
+{
+    "final_candidate_HoTAnon_Run4WithoutLLM": {
+        "equation": "k1*A*B/(k2*A + C + k3)",
+        "param_values": [
+            0.07865505401382852,
+            0.5059615488237847,
+            0.16409856193493505
+        ],
+        "param_names": ["k1", "k2", "k3"]
+    }
+}

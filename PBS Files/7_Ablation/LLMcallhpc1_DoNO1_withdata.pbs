@@ -1,0 +1,15 @@
+#PBS -l walltime=00:25:00
+#PBS -l select=1:ncpus=1:mem=30gb:ngpus=1
+
+ml tools/prod
+ml load CUDA/12.1.1
+ml load Python/3.11.5-GCCcore-13.2.0
+
+source ~/venv/ADOKvenv/bin/activate 
+
+cp $PBS_O_WORKDIR/LLM_call_ADoK_S_2_DoNO1_withdata.py $TMPDIR
+
+python $TMPDIR/LLM_call_ADoK_S_2_DoNO1_withdata.py
+
+mv $TMPDIR/Analysis_results_DoNO1_withdata.txt $PBS_O_WORKDIR
+mv $TMPDIR/Kinetic_law_results_DoNO1_withdata.txt $PBS_O_WORKDIR

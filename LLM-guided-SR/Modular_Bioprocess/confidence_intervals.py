@@ -94,6 +94,18 @@ class ConfidenceIntervalResults:
         print("=" * 110)
 
 
+@dataclass
+class PredictionIntervalResults:
+    """Prediction intervals and confidence bands for model outputs."""
+    mean_predictions: np.ndarray
+    lower_confidence_band: np.ndarray
+    upper_confidence_band: np.ndarray
+    lower_prediction_interval: np.ndarray
+    upper_prediction_interval: np.ndarray
+    confidence_level: float
+    residual_std: float
+
+
 class ConfidenceIntervalCalculator:
     """
     Calculator for parameter confidence intervals using Jacobian-based approach.
@@ -277,6 +289,92 @@ class ConfidenceIntervalCalculator:
         
         return J
     
+    def compute_prediction_intervals_from_sensitivity(
+        self,
+        mean_predictions: np.ndarray,
+        sensitivity_matrix: np.ndarray,
+        covariance_matrix: np.ndarray,
+        residual_std: float,
+        confidence_level: Optional[float] = None,
+    ) -> PredictionIntervalResults:
+        """
+        Compute confidence bands and prediction intervals from parameter covariance.
+
+        The confidence band reflects uncertainty in the mean prediction, while the
+        prediction interval additionally accounts for residual variance.
+        """
+        mean_predictions = np.asarray(mean_predictions, dtype=float).reshape(-1)
+        sensitivity_matrix = np.asarray(sensitivity_matrix, dtype=float)
+        covariance_matrix = np.asarray(covariance_matrix, dtype=float)
+
+        if sensitivity_matrix.ndim != 2:
+            raise ValueError("sensitivity_matrix must be a 2D array")
+        if covariance_matrix.ndim != 2:
+            raise ValueError("covariance_matrix must be a 2D array")
+        if sensitivity_matrix.shape[0] != mean_predictions.shape[0]:
+            raise ValueError(
+                "sensitivity_matrix rows must match the number of predictions"
+            )
+        if covariance_matrix.shape[0] != covariance_matrix.shape[1]:
+            raise ValueError("covariance_matrix must be square")
+        if sensitivity_matrix.shape[1] != covariance_matrix.shape[0]:
+            raise ValueError(
+                "sensitivity_matrix columns must match covariance_matrix dimensions"
+            )
+
+        confidence_level = self.confidence_level if confidence_level is None else confidence_level
+        alpha = 1 - confidence_level
+        n_obs = mean_predictions.size
+        n_params = covariance_matrix.shape[0]
+        df = max(1, n_obs - n_params)
+        t_student = t.ppf(1 - alpha / 2, df)
+
+        parameter_variance = np.einsum(
+            "ij,jk,ik->i",
+            sensitivity_matrix,
+            covariance_matrix,
+            sensitivity_matrix,
+        )
+        parameter_variance = np.maximum(parameter_variance, 0.0)
+
+        std_mean_prediction = np.sqrt(parameter_variance)
+        margin_confidence = t_student * std_mean_prediction
+        lower_confidence_band = mean_predictions - margin_confidence
+        upper_confidence_band = mean_predictions + margin_confidence
+
+        total_variance = parameter_variance + max(float(residual_std), 0.0) ** 2
+        std_prediction = np.sqrt(np.maximum(total_variance, 0.0))
+        margin_prediction = t_student * std_prediction
+        lower_prediction_interval = mean_predictions - margin_prediction
+        upper_prediction_interval = mean_predictions + margin_prediction
+
+        return PredictionIntervalResults(
+            mean_predictions=mean_predictions,
+            lower_confidence_band=lower_confidence_band,
+            upper_confidence_band=upper_confidence_band,
+            lower_prediction_interval=lower_prediction_interval,
+            upper_prediction_interval=upper_prediction_interval,
+            confidence_level=confidence_level,
+            residual_std=float(residual_std),
+        )
+
+    def _compute_covariance_matrix(self, fisher_matrix: np.ndarray) -> np.ndarray:
+        """Compute the covariance matrix from the Fisher information matrix.
+
+        When the Fisher matrix is rank-deficient, the covariance of the parameter
+        estimates is not obtained by a plain inverse. The correct generalized
+        inverse is the Moore-Penrose pseudoinverse, which gives the minimum-norm
+        covariance on the estimable subspace.
+        """
+        fisher_matrix = np.asarray(fisher_matrix, dtype=float)
+        if fisher_matrix.shape[0] != fisher_matrix.shape[1]:
+            raise ValueError("Fisher matrix must be square")
+
+        if np.linalg.matrix_rank(fisher_matrix) < fisher_matrix.shape[0]:
+            return np.linalg.pinv(fisher_matrix, rcond=1e-8)
+
+        return np.linalg.inv(fisher_matrix)
+
     def calculate_confidence_intervals(
         self,
         theta_opt: np.ndarray,
@@ -399,26 +497,31 @@ class ConfidenceIntervalCalculator:
         # Fisher Information Matrix
         J = jacobian_matrix
         fisher_matrix = J.T @ W @ J
-        
-        # Covariance matrix
-        covariance_matrix = np.linalg.inv(fisher_matrix)
-        
+
+        # Covariance matrix (stable even if Fisher is singular/nearly singular)
+        covariance_matrix = self._compute_covariance_matrix(fisher_matrix)
+        covariance_diag = np.diag(covariance_matrix)
+        covariance_diag = np.maximum(covariance_diag, 0.0)
+
         # t-student value
         t_student = t.ppf(1 - self.alpha / 2, n_obs - n_params)
-        
+
         # Standard errors
-        std_errors = residual_std * np.sqrt(np.diag(covariance_matrix))
-        
+        std_errors = residual_std * np.sqrt(covariance_diag)
+
         # Confidence intervals
         margin = t_student * std_errors
         lower_bounds = theta_opt - margin
         upper_bounds = theta_opt + margin
-        
+
         # Uncertainty percentage
-        uncertainty_percent = (margin / np.abs(theta_opt)) * 100
-        
+        uncertainty_percent = np.full_like(theta_opt, np.nan, dtype=float)
+        nonzero = np.abs(theta_opt) > 1e-12
+        uncertainty_percent[nonzero] = (margin[nonzero] / np.abs(theta_opt[nonzero])) * 100
+
         # Statistical significance test (t-test)
-        t_values = theta_opt / (residual_std * np.sqrt(np.diag(covariance_matrix)))
+        std_for_t = np.sqrt(np.maximum(covariance_diag, 1e-30))
+        t_values = theta_opt / (residual_std * std_for_t)
         p_values = 2 * (1 - t.cdf(np.abs(t_values), n_obs - n_params))
         
         return ConfidenceIntervalResults(
@@ -814,57 +917,33 @@ def calculate_ci_for_all_models(
 if __name__ == "__main__":
     import sys
     from pathlib import Path
-    
+
     print("\n" + "="*80)
     print("CONFIDENCE INTERVAL CALCULATION - PARAMETRIC MODELS")
     print("="*80 + "\n")
-    
-    # Default paths
+
     current_dir = Path(__file__).parent
     models_file = current_dir / "model_CI.json"
-    
-    # Try to find data directory (Change every time)
-    data_dirs = [
-        current_dir / "../Results/Bio/ExpWithoutLLM2ok/Shared",
-    ]
-    
-    shared_data_dir = None
-    for data_dir in data_dirs:
-        data_dir = data_dir.resolve()
-        if data_dir.exists():
-            shared_data_dir = data_dir
-            break
-    
-    if shared_data_dir is None:
-        print(f"❌ Error: Could not find shared data directory")
-        print(f"\nTried:")
-        for data_dir in data_dirs:
-            print(f"  - {data_dir.resolve()}")
-        print(f"\nPlease ensure synthetic data has been created by running:")
-        print(f"  python create_shared_data.py")
+    shared_data_dir = current_dir / "../Results/Bio/NewRun4WithLLM/Shared"
+    output_dir = current_dir / "CI_Results"
+    experiments = [1,2,3]
+
+    shared_data_dir = shared_data_dir.resolve()
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    if not shared_data_dir.exists():
+        print(f"❌ Error: Could not find shared data directory: {shared_data_dir}")
         sys.exit(1)
-    
+
     if not models_file.exists():
         print(f"❌ Error: Models file not found at {models_file}")
-        print(f"\nPlease create example_parametric_models.json in the current directory")
-        print(f"\nExample format:")
-        print(f'  {{')
-        print(f'      "model_name": {{')
-        print(f'          "equation": "k1*x/(k2+x)",')
-        print(f'          "param_values": [1.0, 2.0],')
-        print(f'          "param_names": ["k1", "k2"]')
-        print(f'      }}')
-        print(f'  }}')
         sys.exit(1)
-    
-    output_dir = current_dir / "CI_Results"
-    experiments = [1, 2, 3, 4,5,6,7,8,9]
-    
+
     print(f"📁 Models: {models_file}")
     print(f"📁 Data: {shared_data_dir}")
     print(f"📊 Experiments: {experiments}")
     print(f"💾 Output: {output_dir}\n")
-    
+
     try:
         results = calculate_ci_for_all_models(
             models_json_path=str(models_file),
@@ -872,21 +951,42 @@ if __name__ == "__main__":
             experiments=experiments,
             output_dir=str(output_dir),
             confidence_level=0.95,
-            epsilon_fraction=1e-4
+            epsilon_fraction=1e-4,
         )
-        
+
         if results:
-            print(f"\n✅ Analysis completed successfully!")
+            print("\n📈 Generating plots for the best model...")
+            from plotting import plot_final_best_rate_model
+            import numpy as np
+
+            best_model_name = next(iter(results.keys()))
+            best_model = {
+                "equation_optimized": str(
+                    ConfidenceIntervalCalculator.load_models_from_json(str(models_file))[best_model_name].get("equation", "")
+                ),
+                "equation_param": str(
+                    ConfidenceIntervalCalculator.load_models_from_json(str(models_file))[best_model_name].get("equation", "")
+                ),
+                "parameters": np.array(
+                    ConfidenceIntervalCalculator.load_models_from_json(str(models_file))[best_model_name].get("param_values", [])
+                ).tolist(),
+            }
+
+            from data_generation import load_synthetic_data
+            in_silico_data, no_noise_data = load_synthetic_data(str(shared_data_dir / "synthetic_data_step1.npz"))
+            plot_final_best_rate_model(experiments, in_silico_data, no_noise_data, best_model)
+
+            print("\n✅ Analysis and plots completed successfully!")
             csv_files = list(output_dir.glob("CI_*.csv"))
             if csv_files:
-                print(f"\n📄 Results saved:")
+                print("\n📄 Results saved:")
                 for csv_file in sorted(csv_files):
                     print(f"   {csv_file.name}")
             sys.exit(0)
         else:
-            print(f"\n⚠️  No results generated")
+            print("\n⚠️  No results generated")
             sys.exit(1)
-    
+
     except Exception as e:
         print(f"\n❌ Error: {e}")
         import traceback

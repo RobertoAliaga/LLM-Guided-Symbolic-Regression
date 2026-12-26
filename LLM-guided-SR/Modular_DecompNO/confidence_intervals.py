@@ -825,7 +825,7 @@ if __name__ == "__main__":
     
     # Try to find data directory (Change every time)
     data_dirs = [
-        current_dir / "../Results/DoNO/ExpWithoutLLM8/Shared",
+        current_dir / "../Results/DoNO/NewRun2WithLLM/Shared",
     ]
     
     shared_data_dir = None
@@ -858,7 +858,7 @@ if __name__ == "__main__":
         sys.exit(1)
     
     output_dir = current_dir / "CI_Results"
-    experiments = [1, 2,3,4,5,6,7,8,9,10,11,12,13]
+    experiments = [1,2,3,4,5,6]
     
     print(f"📁 Models: {models_file}")
     print(f"📁 Data: {shared_data_dir}")
@@ -872,10 +872,25 @@ if __name__ == "__main__":
             experiments=experiments,
             output_dir=str(output_dir),
             confidence_level=0.95,
-            epsilon_fraction=1e-4
+            epsilon_fraction=1e-6
         )
         
         if results:
+            print(f"\n📈 Generating plots for the best model...")
+            from plotting import plot_final_best_rate_model
+            import numpy as np
+
+            best_model_name = next(iter(results.keys()))
+            model_info = ConfidenceIntervalCalculator.load_models_from_json(str(models_file))[best_model_name]
+            best_model = {
+                "equation_optimized": str(model_info.get("equation", "")),
+                "equation_param": str(model_info.get("equation", "")),
+                "parameters": np.array(model_info.get("param_values", [])).tolist(),
+            }
+
+            in_silico_data, no_noise_data = load_shared_data(str(shared_data_dir), experiments)
+            plot_final_best_rate_model(experiments, in_silico_data, no_noise_data, best_model)
+
             print(f"\n✅ Analysis completed successfully!")
             csv_files = list(output_dir.glob("CI_*.csv"))
             if csv_files:

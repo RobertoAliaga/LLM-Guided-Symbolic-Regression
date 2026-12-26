@@ -4,6 +4,7 @@ Loads data from Step 1, optimizes parametric models, and compares with SR models
 """
 
 import json
+import os
 import sys
 import warnings
 import numpy as np
@@ -12,6 +13,7 @@ from scipy.optimize import minimize
 from config import SPECIES, STOICH_COEFFS, BASE_DIR, SHARED_DATA_DIR
 from evaluation import NLL_kinetics
 from rate_models import simulate_concentrations_from_rate
+from result_saver import save_model_evaluation_snapshot
 
 
 def load_synthetic_data(data_file):
@@ -488,6 +490,7 @@ def run_model_evaluation(
     verbose=True,
     n_starts=3,
     init_range=(0.0, 10.0),
+    output_json=None,
 ):
     """
     Run model evaluation with parameter optimization and comparison with SR models.
@@ -629,6 +632,22 @@ def run_model_evaluation(
             print(f"  Delta AIC: {r['delta_aic']:.2f}")
         
         print("\n" + "="*70)
+
+    if output_json is None:
+        output_json = os.path.join(os.path.dirname(__file__), "model_evaluation_results.json")
+
+    save_model_evaluation_snapshot(
+        results=results,
+        output_path=output_json,
+        experiments=experiments,
+        metadata={
+            "source": "model_evaluation",
+            "n_starts": n_starts,
+            "init_range": list(init_range),
+        },
+    )
+    if verbose:
+        print(f"✓ Saved JSON results to {output_json}")
     
     return results
 
@@ -651,10 +670,16 @@ if __name__ == "__main__":
     else:
         experiments = None
 
+    output_json = sys.argv[3] if len(sys.argv) > 3 else None
+
     start_time = time.perf_counter()
 
     # Run evaluation
-    run_model_evaluation(models_file=models_file, experiments=[1,2])
+    run_model_evaluation(
+        models_file=models_file,
+        experiments=experiments or [1, 2, 3, 4],
+        output_json=output_json,
+    )
 
     elapsed_time = time.perf_counter() - start_time
     print(f"\nElapsed time: {elapsed_time:.2f} s")

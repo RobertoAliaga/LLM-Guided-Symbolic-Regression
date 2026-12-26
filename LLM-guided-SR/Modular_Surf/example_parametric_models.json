@@ -1,0 +1,14 @@
+{
+    "candidate_6": {
+        "equation": "k1*(A**(0.5))*(B**k2)/(1+k3*(A**(0.5))+k4*B)",
+        "initial_params": [1, 1, 1, 2]
+    },
+    "candidate_7": {
+        "equation": "k1*(A**(0.5))*B/(1+k2*(A**(0.5))+k3*B)",
+        "initial_params": [1, 1, 2]
+    }
+}
+
+
+
+

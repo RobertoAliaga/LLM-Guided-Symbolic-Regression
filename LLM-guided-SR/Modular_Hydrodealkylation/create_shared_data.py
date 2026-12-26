@@ -8,6 +8,7 @@ from data_generation import (
     load_synthetic_data,
     save_synthetic_data,
 )
+from result_saver import save_experiment_data_json
 
 
 def main(experiments=None):
@@ -28,16 +29,29 @@ def main(experiments=None):
         exp for exp in experiments if f"exp_{exp}" not in existing_in_silico_data
     ]
 
-    if not missing_experiments:
+    if missing_experiments:
+        print(f"Generating shared data for experiments: {missing_experiments}")
+        new_in_silico_data, new_no_noise_data = generate_data(missing_experiments, initial_conditions)
+        existing_in_silico_data.update(new_in_silico_data)
+        existing_no_noise_data.update(new_no_noise_data)
+        save_synthetic_data(data_file, existing_in_silico_data, existing_no_noise_data)
+        print(f"Saved shared synthetic data to {data_file}")
+    else:
         print(f"All requested experiments already present: {experiments}")
-        return
 
-    print(f"Generating shared data for experiments: {missing_experiments}")
-    new_in_silico_data, new_no_noise_data = generate_data(missing_experiments, initial_conditions)
-    existing_in_silico_data.update(new_in_silico_data)
-    existing_no_noise_data.update(new_no_noise_data)
-    save_synthetic_data(data_file, existing_in_silico_data, existing_no_noise_data)
-    print(f"Saved shared synthetic data to {data_file}")
+    shared_json_path = os.path.join(SHARED_DATA_DIR, "synthetic_data_step1.json")
+    save_experiment_data_json(
+        output_path=shared_json_path,
+        in_silico_data=existing_in_silico_data,
+        no_noise_data=existing_no_noise_data,
+        initial_conditions=initial_conditions,
+        experiments=experiments,
+        metadata={
+            "source": "create_shared_data",
+            "experiments_requested": experiments,
+        },
+    )
+    print(f"Saved shared experiment JSON to {shared_json_path}")
 
 
 def parse_args():

@@ -1,0 +1,14 @@
+{
+    "final_candidate_Synth2_Run7WithLLM": {
+        "equation": "(k1*B*sqrt(A + k2) + k3)/(A + B*(B + k4) - k5*C + k6)",
+        "param_values": [
+            2.3098103326963,
+            0.04148415,
+            0.051149417,
+            5.4416833,
+            0.63871783,
+            4.497039
+        ],
+        "param_names": ["k1", "k2", "k3", "k4", "k5", "k6"]
+    }
+}

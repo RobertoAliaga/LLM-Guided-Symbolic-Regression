@@ -1,0 +1,168 @@
+# Import required packages
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig
+import os
+import re
+import numpy as np
+import pandas as pd
+import json
+
+np.random.seed(1998)
+
+############################ TOP 5 RATE MODELS EXTRACTION ##################
+def top5_rate_models(json_path):
+    """
+    Load the top 5 rate models from a JSON file containing pre-computed SSE, AIC, and parameters data.
+    
+    Args:
+        json_path: Path to the JSON file with rate model results
+        
+    Returns:
+        List of top 5 rate models (first five entries in JSON order)
+    """
+    keys = ["equation", "optimized_equation", "nll", "num_params", "aic"]
+    
+    with open(json_path, 'r') as f:
+        #results = json.load(f)
+        data = json.load(f)
+
+    if isinstance(data, list):
+        results = data
+    elif isinstance(data, dict):
+        results = data["results"]
+    else:
+        raise TypeError(f"Unexpected JSON format: {type(data)}")
+    
+    # JSON is already sorted; keep original order and return first five
+    top5 = results[:5]
+
+    return [{k: model.get(k) for k in keys} for model in top5]
+
+
+
+
+#################### LLM CALLING ####################
+access_token = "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"
+
+# Model selection and trust_remote_code 
+model_name = "Qwen/Qwen3-14B"
+
+# Model options
+model = AutoModelForCausalLM.from_pretrained(model_name, torch_dtype = "auto", device_map = "auto", token = access_token)
+
+# Tokenizer selection for the model
+tokenizer = AutoTokenizer.from_pretrained(model_name)
+
+# Configuration of the response
+generation_config = GenerationConfig.from_pretrained(model_name, 
+                                                     do_sample=True,
+                                                     temperature=0.6,
+                                                     top_k=20,
+                                                     top_p=0.95,
+                                                     min_p=0,
+                                                     max_new_tokens=4000,
+                                                     repetition_penalty=1.2,
+                                                     pad_token_id=tokenizer.eos_token_id
+)
+
+# Parameters for the analysis
+best_candidates = top5_rate_models("venv/auto_discov_kin_rate_models/ADoK-S/Bioprocess/best_rate_models_all_experiments_NA.json")
+print("\n")
+print(best_candidates)
+print("\n")
+
+
+# Function GENERATE_KINETIC_MODEL
+# Goal: to propose a global kinetic equation given a global reaction and the current best candidates proposed by Symbolic Regression, along with an explanation of why they could be plausible.
+def generate_kinetic_model(info, generation_config):
+    prompt = f""" You are an expert in (bio)chemical reaction kinetics. Your job is to propose plausible kinetic equations for a given global reaction.
+
+    * INSTRUCTIONS:
+
+    - You will receive the following inputs: 
+        1) The global reaction.
+        2) Products and reactants names (if known).
+        3) The current 5 best candidate rate laws found by Symbolic Regression, with their AIC value.
+        4) Additional information.
+
+    * TASK:
+    - Propose three kinetic equations for the following global reaction, considering the available experimental data, the current best candidates, and your (bio)chemical & mathematical knowledge.
+    - The current candidates have valuable information about the reaction mechanism and the influence of each species on the rate, but they are not perfect. 
+    - Modifications are allowed if they improve mechanistic consistency or reveal new dynamical behavior; avoid purely algebraic or equivalent reformulations.
+    - Ensure all equations are (bio)chemically plausible and structurally consistent with known kinetic modeling forms.
+    - Briefly justify each proposed equation.
+    - Do not provide numerical parameter values; use symbolic parameters (k1, k2, etc.).
+    - Consider whether the current candidate equations may be missing key structural effects that improve physical consistency, interpretability, or correct limiting behavior.
+    - Prefer algebraic (power-law or rational) functional forms; avoid logarithmic or exponential expressions unless strongly justified.
+    - Consider whether additive or baseline terms may be required to capture limiting behavior or low-concentration regimes.
+
+    * INPUTS:
+    1) Global reaction: {info["balanced_reaction"]}.
+    2) Products names: ({info["products"]}). Reactants names: ({info["reactants"]}).
+    3) Current best candidate rate laws: {info["best_candidates"]}.
+    4) Additional information: {info["additional_info"]}.
+
+    * EXAMPLE:
+    The following example illustrates the expected output structure and level of detail. It is NOT intended to define the type of mechanism or domain-specific chemistry to be used in the actual problem.
+    BEGINNING OF EXAMPLE
+    1) Global reaction: CO + 1/2 O2 → CO2.
+
+    2) Products names: ("Carbon dioxide (CO2): CO2").
+       Reactants names: ("Carbon monoxide (CO): CO", "Oxygen (O2): O2").
+
+    3) Analysis of current best candidate rate laws:
+    - (k1 * KCO * CO * KO2 * O2) / (1 + KCO * CO + KO2 * O2)^2  (AIC = 95.2)  → Plausible Langmuir–Hinshelwood mechanism with competitive adsorption.
+
+    - (k2 * CO * O2) / (1 + KCO * CO)  (AIC = 101.8)  → CO adsorption controls surface coverage.
+
+    - k3 * CO * O2  (AIC = 128.4)  → Simple bimolecular power-law behavior.
+
+    - (k4 * CO) / (1 + KCO * CO)  (AIC = 110.6)  → Oxygen in excess, CO adsorption limiting.
+
+    - k5 * CO^2 * O2  (AIC = 140.3)  → Second-order in CO, less mechanistically justified.
+
+    Answer:
+
+    A plausible new kinetic equation is r = (k6 * KCO * CO * (KO2 * O2)^(1/2)) / (1 + KCO * CO + KO2 * O2)
+
+    This expression differs from all previous candidates because:
+    - The denominator is first order (not squared).
+    - Oxygen appears with a fractional exponent (1/2).
+    - Both adsorption terms are retained but modified.
+
+    Mechanistically, this rate law could correspond to a scenario in which oxygen dissociatively adsorbs on the catalyst surface, generating two adsorbed oxygen atoms per O2 molecule. The square-root dependence on O2 reflects equilibrium dissociation before the rate-determining surface reaction. 
+    The single-power denominator suggests moderate surface coverage where saturation effects exist but do not require a squared site balance term. This could represent a regime where only one surface site is involved in the rate-determining step, while competitive adsorption still influences the kinetics.
+    Thus, this new equation integrates features of Langmuir-Hinshelwood behavior while introducing dissociative oxygen adsorption, making it mechanistically distinct from the previous candidates.
+    END OF EXAMPLE
+
+    In the actual task, mechanisms and functional forms must be consistent with (bio)chemical and bioprocess kinetics.
+
+    * NOW, GENERATE THE NEW KINETIC EQUATION:
+    """
+
+    inputs = tokenizer(prompt, return_tensors="pt").to(model.device)
+    model.generation_config = generation_config
+    outputs = model.generate(**inputs, generation_config=generation_config)
+    # Only decode the new tokens (response without prompt)
+    new_tokens = outputs[0][inputs['input_ids'].shape[-1]:]
+    proposed_kinetic_model = tokenizer.decode(new_tokens, skip_special_tokens=True)
+
+    return proposed_kinetic_model
+
+# Parameters for the generation
+info = {"balanced_reaction": "Biomass + Substrate → Product", 
+        "products": ["P: product (protein)"],
+        "reactants": ["B: biomass (bacteria), Sub: substrate (e.g. glucose)"],
+        "best_candidates": best_candidates,
+        "additional_info": "The system describes bacterial biomass (B) growth coupled with substrate (Sub) consumption and product (P) formation in a bioprocess. We aim to identify a kinetic expression for biomass growth (dB/dt) consistent with the coupled dynamics. Remember that the kinetic law of each species is related by this equation: r = dB/dt = -Y_(B,S)*dS/dt =  Y_(B,S)/Y_(P,S)*dP/dt." 
+ }
+
+# Test of kinetic law generation
+answer = generate_kinetic_model(info, generation_config)
+print(answer)
+print('\n')
+
+# Build your output file path
+output_file = os.path.join(os.environ.get("TMPDIR", "."), f"Kinetic_law_results_Bio3_NA.txt")
+with open(output_file, "w") as f:
+    f.write(answer)

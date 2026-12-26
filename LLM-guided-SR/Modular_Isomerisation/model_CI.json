@@ -1,13 +1,12 @@
 {
-    "final_candidate_HoT_ExpWithoutLLM7": {
-        "equation": "(k1*A - k2*B + k3)/(A + k4*B +k5)",
+    "final_candidate_SI_NewRun5WithLLM": {
+        "equation": "(k1*A - k2*B)/(A + k3*B + k4)",
         "param_values": [
-            1.7072328,
-            0.72597265160626,
-            0.00508503826239992,
-            0.466454678563749,
-            1.505508
+            1.874164633995885,
+            0.8093257041332093,
+            0.4733201516197518,
+            2.2753240851411713
         ],
-        "param_names": ["k1", "k2", "k3", "k4", "k5"]
+        "param_names": ["k1", "k2", "k3", "k4"]
     }
 }

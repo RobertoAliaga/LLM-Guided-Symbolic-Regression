@@ -1,27 +1,28 @@
 {
     "candidate_1": {
-        "equation": "k1*T*H/(k2*T + k3*H + k4*B + k5*M)",
-        "initial_params": [0.1, 0.1, 0.1, 0.1, 0.1]
+        "equation": "k1*T*H/(k2*B+k3*T)",
+        "initial_params": [1, 1, 1]
     },
     "candidate_2": {
-        "equation": "k1*T*(H**k2)/(k3*T + k4*M)",
-        "initial_params": [0.1, 1, 0.1, 0.1]
+        "equation": "k1*H*T/(k2*B+k3*T+k4*H)",
+        "initial_params": [1, 1, 1, 1]
     },
     "candidate_3": {
-        "equation": "k1*T*(H**k2)",
-        "initial_params": [0.1, 1]
+        "equation": "k1*T*(H**k2)/(k3*B+k4*T)",
+        "initial_params": [1, 1, 1, 1]
     },
     "candidate_4": {
-        "equation": "k1*T*H - k2*B*M/(T*H)",
-        "initial_params": [0.1, 0.1]
+        "equation": "k1*T*H/(1+k2*B+k3*T)",
+        "initial_params": [1, 1, 1]
     },
     "candidate_5": {
-        "equation": "k1*(T**k2)/(k3*T + k4*H + k5) * B/(1+k6*M)",
-        "initial_params": [0.1, 1, 0.1, 0.1, 0.1, 0.1]
+        "equation": "k1*H*T/(1+k2*(B**k3))",
+        "initial_params": [1, 1, 1]
     },
     "candidate_6": {
-        "equation": "k1*T*(H**k2)/(1 + k3*T + k4*M)",
-        "initial_params": [0.1, 1, 0.1, 0.1]
+        "equation": "k1*T*H/(1+k2*M)",
+        "initial_params": [1, 1]
     }
 }
+
 
